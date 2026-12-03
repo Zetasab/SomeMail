@@ -42,7 +42,12 @@ public partial class App : Application
         SessionEnding += (_, _) => mainWindow.AllowClose();
         _singleInstance.ListenForActivation(() => Dispatcher.BeginInvoke(mainWindow.ShowFromBackground));
 
-        if (e.Args.Contains(StartupRegistration.MinimizedArgument))
+        if (PackageInfo.IsPackaged)
+        {
+            TryRemoveLegacyRunEntry();
+        }
+
+        if (e.Args.Contains(StartupRegistration.MinimizedArgument) || PackageInfo.WasLaunchedByStartupTask())
         {
             mainWindow.StartHidden = true;
             mainWindow.ShowActivated = false;
@@ -68,6 +73,18 @@ public partial class App : Application
             var style = new Style(type, TryFindResource(type) as Style);
             style.Setters.Add(new Setter(FrameworkElement.CursorProperty, Cursors.Hand));
             Resources[type] = style;
+        }
+    }
+
+    private static void TryRemoveLegacyRunEntry()
+    {
+        try
+        {
+            StartupRegistration.RemoveLegacyRunEntry();
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or IOException)
+        {
+            Log.Error("Remove legacy Run entry", ex);
         }
     }
 

@@ -127,6 +127,9 @@
                     <StackPanel>
                         <TextBlock Text="Iniciar con Windows" />
                         <TextBlock Text="Arranca minimizada en la bandeja al encender el equipo." Style="{StaticResource Hint}" />
+                        <TextBlock x:Name="StartupBlockedHint" Visibility="Collapsed" Style="{StaticResource Hint}"
+                                   Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                                   Text="Windows lo tiene desactivado. Actívalo en Configuración de Windows › Aplicaciones › Inicio." />
                     </StackPanel>
                     <CheckBox x:Name="StartWithWindowsBox" Grid.Column="1" VerticalAlignment="Center" Margin="16,0,0,0" />
                 </Grid>

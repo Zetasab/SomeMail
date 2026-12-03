@@ -16,6 +16,7 @@ public partial class SettingsView : UserControl
     private readonly AppSettings _settings;
     private readonly ObservableCollection<AccountItem> _accounts;
     private bool _isLoading = true;
+    private bool _isUpdatingStartup = true;
 
     public SettingsView(AppSettings settings, ObservableCollection<AccountItem> accounts)
     {
@@ -50,9 +51,9 @@ public partial class SettingsView : UserControl
         BindCheck(UnreadCountBox, settings.ShowUnreadCount, value => settings.ShowUnreadCount = value);
         BindCheck(SuspendBox, settings.SuspendBackgroundAccounts, value => settings.SuspendBackgroundAccounts = value);
 
-        StartWithWindowsBox.IsChecked = StartupRegistration.IsEnabled();
         StartWithWindowsBox.Checked += (_, _) => SetStartWithWindows(true);
         StartWithWindowsBox.Unchecked += (_, _) => SetStartWithWindows(false);
+        Loaded += async (_, _) => await RefreshStartWithWindowsAsync();
 
         BuildThemeCards();
         _isLoading = false;
@@ -111,24 +112,46 @@ public partial class SettingsView : UserControl
         }
     }
 
-    private void SetStartWithWindows(bool enabled)
+    private async Task RefreshStartWithWindowsAsync()
     {
-        if (_isLoading)
+        try
+        {
+            ShowStartWithWindows(await StartupRegistration.IsEnabledAsync());
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Read start with Windows", ex);
+            _isUpdatingStartup = false;
+        }
+    }
+
+    private async void SetStartWithWindows(bool enabled)
+    {
+        if (_isUpdatingStartup)
         {
             return;
         }
 
+        var actual = !enabled;
         try
         {
-            StartupRegistration.SetEnabled(enabled);
+            actual = await StartupRegistration.SetEnabledAsync(enabled);
         }
-        catch (Exception ex) when (ex is UnauthorizedAccessException or SecurityException or IOException)
+        catch (Exception ex) when (ex is UnauthorizedAccessException or SecurityException or IOException or InvalidOperationException)
         {
             Log.Error("Set start with Windows", ex);
-            _isLoading = true;
-            StartWithWindowsBox.IsChecked = !enabled;
-            _isLoading = false;
         }
+
+        ShowStartWithWindows(actual);
+        // Si lo desactivaste en el Administrador de tareas, Windows no deja que la app lo reactive sola
+        StartupBlockedHint.Visibility = enabled && !actual ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void ShowStartWithWindows(bool enabled)
+    {
+        _isUpdatingStartup = true;
+        StartWithWindowsBox.IsChecked = enabled;
+        _isUpdatingStartup = false;
     }
 
     // La vista previa depende de si el modo actual es claro u oscuro, por eso se regenera al cambiarlo

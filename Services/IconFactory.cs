@@ -6,16 +6,15 @@ using SomeMail.Models;
 
 namespace SomeMail.Services;
 
-// Icono provisional dibujado por código hasta que exista el definitivo de la app
 public static class IconFactory
 {
-    private static readonly Color AppAccent = Color.FromRgb(0x3B, 0x6E, 0xF6);
+    private static readonly BitmapImage AppIconImage = LoadAppIcon();
     private static readonly Color UnreadDot = Color.FromRgb(0xF9, 0x73, 0x16);
     private static readonly Color BadgeRed = Color.FromRgb(0xD9, 0x30, 0x25);
     private static readonly Typeface SemiBold = new(new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal);
     private static readonly Typeface Bold = new(new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.Bold, FontStretches.Normal);
 
-    public static BitmapSource WindowIcon { get; } = CreateAppIcon(64, showUnreadDot: false);
+    public static BitmapSource WindowIcon => AppIconImage;
 
     public static DrawingImage GmailLogo { get; } = CreateGmailLogo();
 
@@ -53,38 +52,21 @@ public static class IconFactory
         group.Children.Add(new GeometryDrawing(brush, null, Geometry.Parse(data)));
     }
 
+    // Icono generado por packaging/Generate-Icons.ps1. Con correo sin leer, el aviso de anillos del
+    // propio icono se tapa con un punto naranja en la misma posición (790,290 sobre 1024)
     public static BitmapSource CreateAppIcon(int size, bool showUnreadDot)
     {
         var visual = new DrawingVisual();
         using (var dc = visual.RenderOpen())
         {
             double s = size;
-            dc.DrawRoundedRectangle(new SolidColorBrush(AppAccent), null, new Rect(0, 0, s, s), s * 0.24, s * 0.24);
-
-            var pen = new Pen(Brushes.White, s * 0.075)
-            {
-                LineJoin = PenLineJoin.Round,
-                StartLineCap = PenLineCap.Round,
-                EndLineCap = PenLineCap.Round,
-            };
-            var envelope = new Rect(s * 0.2, s * 0.3, s * 0.6, s * 0.42);
-            dc.DrawRoundedRectangle(null, pen, envelope, s * 0.05, s * 0.05);
-
-            var flap = new StreamGeometry();
-            using (var g = flap.Open())
-            {
-                g.BeginFigure(new Point(envelope.Left + s * 0.04, envelope.Top + s * 0.05), false, false);
-                g.LineTo(new Point(envelope.Left + envelope.Width / 2, envelope.Top + envelope.Height * 0.55), true, true);
-                g.LineTo(new Point(envelope.Right - s * 0.04, envelope.Top + s * 0.05), true, true);
-            }
-
-            flap.Freeze();
-            dc.DrawGeometry(null, pen, flap);
+            dc.DrawImage(AppIconImage, new Rect(0, 0, s, s));
 
             if (showUnreadDot)
             {
-                var r = s * 0.18;
-                dc.DrawEllipse(new SolidColorBrush(UnreadDot), new Pen(Brushes.White, s * 0.05), new Point(s - r, r), r, r);
+                var center = new Point(s * 790 / 1024, s * 290 / 1024);
+                dc.DrawEllipse(new SolidColorBrush(Color.FromRgb(0x1F, 0x25, 0x34)), null, center, s * 0.133, s * 0.133);
+                dc.DrawEllipse(new SolidColorBrush(UnreadDot), null, center, s * 0.11, s * 0.11);
             }
         }
 
@@ -123,6 +105,17 @@ public static class IconFactory
         group.Children.Add(new GeometryDrawing(Brushes.White, null, glyph));
 
         var image = new DrawingImage(group);
+        image.Freeze();
+        return image;
+    }
+
+    private static BitmapImage LoadAppIcon()
+    {
+        var image = new BitmapImage();
+        image.BeginInit();
+        image.UriSource = new Uri("pack://application:,,,/Assets/AppIcon.png");
+        image.CacheOption = BitmapCacheOption.OnLoad;
+        image.EndInit();
         image.Freeze();
         return image;
     }

@@ -8,6 +8,10 @@ x86/
 [Aa]rm64/
 publish/
 artifacts/
+packaging/out/
+
+# Pruebas locales (propuestas de icono, experimentos)
+tests/
 *.pdb
 
 # Visual Studio
