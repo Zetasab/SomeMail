@@ -1,0 +1,52 @@
+# Compilación
+bin/
+obj/
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+[Aa]rm64/
+publish/
+artifacts/
+*.pdb
+
+# Visual Studio
+.vs/
+*.user
+*.suo
+*.userprefs
+*.rsuser
+*.sln.docstates
+launchSettings.json
+
+# Rider / VS Code
+.idea/
+.vscode/
+*.sln.iml
+
+# NuGet
+*.nupkg
+*.snupkg
+packages/
+.nuget/
+
+# Resultados de tests y cobertura
+TestResults/
+[Tt]est[Rr]esult*/
+coverage*.json
+coverage*.xml
+*.coverage
+
+# Logs y temporales
+*.log
+*.tmp
+*.bak
+*.swp
+
+# Sistema
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Claude Code: ajustes locales de cada usuario
+.claude/settings.local.json

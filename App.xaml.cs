@@ -1,0 +1,92 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Threading;
+using Microsoft.Web.WebView2.Core;
+using SomeMail.Services;
+
+namespace SomeMail;
+
+public partial class App : Application
+{
+    private SingleInstance? _singleInstance;
+
+    protected override void OnStartup(StartupEventArgs e)
+    {
+        base.OnStartup(e);
+        DispatcherUnhandledException += OnDispatcherUnhandledException;
+        ApplyHandCursorToClickables();
+
+        _singleInstance = new SingleInstance();
+        if (!_singleInstance.TryAcquire())
+        {
+            SingleInstance.SignalExistingInstance();
+            Shutdown();
+            return;
+        }
+
+        if (!IsWebView2RuntimeInstalled())
+        {
+            MessageBox.Show(
+                "No se encuentra el runtime de Microsoft Edge WebView2. Instálalo desde la web de Microsoft y vuelve a abrir SomeMail.",
+                "SomeMail", MessageBoxButton.OK, MessageBoxImage.Error);
+            Shutdown();
+            return;
+        }
+
+        // La app vive en la bandeja: cerrar la ventana no debe terminar el proceso
+        ShutdownMode = ShutdownMode.OnExplicitShutdown;
+
+        var mainWindow = new MainWindow();
+        MainWindow = mainWindow;
+        SessionEnding += (_, _) => mainWindow.AllowClose();
+        _singleInstance.ListenForActivation(() => Dispatcher.BeginInvoke(mainWindow.ShowFromBackground));
+
+        if (e.Args.Contains(StartupRegistration.MinimizedArgument))
+        {
+            mainWindow.StartHidden = true;
+            mainWindow.ShowActivated = false;
+            mainWindow.WindowState = WindowState.Minimized;
+        }
+
+        mainWindow.Show();
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        _singleInstance?.Dispose();
+        base.OnExit(e);
+    }
+
+    // Se hace en código y no en XAML porque los estilos Fluent se cargan con ThemeMode y
+    // hay que heredar de ellos (BasedOn) para no perder su aspecto
+    private void ApplyHandCursorToClickables()
+    {
+        Type[] clickableTypes = [typeof(Button), typeof(RadioButton), typeof(CheckBox), typeof(ListBoxItem)];
+        foreach (var type in clickableTypes)
+        {
+            var style = new Style(type, TryFindResource(type) as Style);
+            style.Setters.Add(new Setter(FrameworkElement.CursorProperty, Cursors.Hand));
+            Resources[type] = style;
+        }
+    }
+
+    private static bool IsWebView2RuntimeInstalled()
+    {
+        try
+        {
+            return !string.IsNullOrEmpty(CoreWebView2Environment.GetAvailableBrowserVersionString());
+        }
+        catch (WebView2RuntimeNotFoundException)
+        {
+            return false;
+        }
+    }
+
+    private static void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
+    {
+        Log.Error("Unhandled", e.Exception);
+        // La app corre en segundo plano: mejor registrar y seguir que cerrarse sin avisar
+        e.Handled = true;
+    }
+}
