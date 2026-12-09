@@ -90,10 +90,10 @@
 
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel MaxWidth="680" Margin="32,24,32,40">
-            <TextBlock Text="Configuración" FontSize="26" FontWeight="SemiBold" />
+            <TextBlock Text="{DynamicResource L.Settings.Title}" FontSize="26" FontWeight="SemiBold" />
 
             <!-- Aspecto -->
-            <TextBlock Text="Aspecto" Style="{StaticResource SectionTitle}" />
+            <TextBlock Text="{DynamicResource L.Settings.Appearance}" Style="{StaticResource SectionTitle}" />
             <Border Style="{StaticResource Row}">
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -101,8 +101,8 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel>
-                        <TextBlock Text="Modo" />
-                        <TextBlock Text="Claro, oscuro o el mismo que Windows. También se aplica a las webs que lo admiten."
+                        <TextBlock Text="{DynamicResource L.Settings.Mode}" />
+                        <TextBlock Text="{DynamicResource L.Settings.ModeHint}"
                                    Style="{StaticResource Hint}" />
                     </StackPanel>
                     <ComboBox x:Name="ThemeModeBox" MinWidth="170" Grid.Column="1" VerticalAlignment="Center" Margin="16,0,0,0" />
@@ -110,14 +110,14 @@
             </Border>
             <Border Style="{StaticResource Row}">
                 <StackPanel>
-                    <TextBlock Text="Tema" />
-                    <TextBlock Text="Color de acento y fondo de la ventana." Style="{StaticResource Hint}" />
+                    <TextBlock Text="{DynamicResource L.Settings.Theme}" />
+                    <TextBlock Text="{DynamicResource L.Settings.ThemeHint}" Style="{StaticResource Hint}" />
                     <UniformGrid x:Name="ThemeCards" Rows="1" Margin="0,12,-8,0" />
                 </StackPanel>
             </Border>
 
             <!-- General -->
-            <TextBlock Text="General" Style="{StaticResource SectionTitle}" />
+            <TextBlock Text="{DynamicResource L.Settings.General}" Style="{StaticResource SectionTitle}" />
             <Border Style="{StaticResource Row}">
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -125,11 +125,24 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel>
-                        <TextBlock Text="Iniciar con Windows" />
-                        <TextBlock Text="Arranca minimizada en la bandeja al encender el equipo." Style="{StaticResource Hint}" />
+                        <TextBlock Text="{DynamicResource L.Settings.Language}" />
+                        <TextBlock Text="{DynamicResource L.Settings.LanguageHint}" Style="{StaticResource Hint}" />
+                    </StackPanel>
+                    <ComboBox x:Name="LanguageBox" MinWidth="170" Grid.Column="1" VerticalAlignment="Center" Margin="16,0,0,0" />
+                </Grid>
+            </Border>
+            <Border Style="{StaticResource Row}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="{DynamicResource L.Settings.StartWithWindows}" />
+                        <TextBlock Text="{DynamicResource L.Settings.StartWithWindowsHint}" Style="{StaticResource Hint}" />
                         <TextBlock x:Name="StartupBlockedHint" Visibility="Collapsed" Style="{StaticResource Hint}"
                                    Foreground="{DynamicResource SystemFillColorCriticalBrush}"
-                                   Text="Windows lo tiene desactivado. Actívalo en Configuración de Windows › Aplicaciones › Inicio." />
+                                   Text="{DynamicResource L.Settings.StartupBlocked}" />
                     </StackPanel>
                     <CheckBox x:Name="StartWithWindowsBox" Grid.Column="1" VerticalAlignment="Center" Margin="16,0,0,0" />
                 </Grid>
@@ -141,8 +154,8 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel>
-                        <TextBlock Text="Al cerrar la ventana" />
-                        <TextBlock Text="En la bandeja sigue avisándote de los correos nuevos." Style="{StaticResource Hint}" />
+                        <TextBlock Text="{DynamicResource L.Settings.OnClose}" />
+                        <TextBlock Text="{DynamicResource L.Settings.OnCloseHint}" Style="{StaticResource Hint}" />
                     </StackPanel>
                     <ComboBox x:Name="CloseActionBox" MinWidth="170" Grid.Column="1" VerticalAlignment="Center" Margin="16,0,0,0" />
                 </Grid>
@@ -154,18 +167,18 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel>
-                        <TextBlock Text="Atajo para mostrar u ocultar" />
-                        <TextBlock Text="Ctrl + Alt + M desde cualquier aplicación." Style="{StaticResource Hint}" />
+                        <TextBlock Text="{DynamicResource L.Settings.Hotkey}" />
+                        <TextBlock Text="{DynamicResource L.Settings.HotkeyHint}" Style="{StaticResource Hint}" />
                         <TextBlock x:Name="HotkeyWarning" Visibility="Collapsed" Style="{StaticResource Hint}"
                                    Foreground="{DynamicResource SystemFillColorCriticalBrush}"
-                                   Text="Otra aplicación ya usa esta combinación." />
+                                   Text="{DynamicResource L.Settings.HotkeyTaken}" />
                     </StackPanel>
                     <CheckBox x:Name="HotkeyBox" Grid.Column="1" VerticalAlignment="Center" Margin="16,0,0,0" />
                 </Grid>
             </Border>
 
             <!-- Notificaciones -->
-            <TextBlock Text="Notificaciones" Style="{StaticResource SectionTitle}" />
+            <TextBlock Text="{DynamicResource L.Settings.Notifications}" Style="{StaticResource SectionTitle}" />
             <Border Style="{StaticResource Row}">
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -173,8 +186,8 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel>
-                        <TextBlock Text="Contador de no leídos" />
-                        <TextBlock Text="En la barra de tareas, en el icono de la bandeja y en el título de la ventana." Style="{StaticResource Hint}" />
+                        <TextBlock Text="{DynamicResource L.Settings.UnreadCount}" />
+                        <TextBlock Text="{DynamicResource L.Settings.UnreadCountHint}" Style="{StaticResource Hint}" />
                     </StackPanel>
                     <CheckBox x:Name="UnreadCountBox" Grid.Column="1" VerticalAlignment="Center" Margin="16,0,0,0" />
                 </Grid>
@@ -185,15 +198,15 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <TextBlock Text="Sonido" VerticalAlignment="Center" />
+                    <TextBlock Text="{DynamicResource L.Settings.Sound}" VerticalAlignment="Center" />
                     <ComboBox x:Name="SoundBox" MinWidth="170" Grid.Column="1" VerticalAlignment="Center" Margin="16,0,0,0" />
                 </Grid>
             </Border>
             <Border Style="{StaticResource Row}">
                 <StackPanel>
-                    <TextBlock Text="Por cuenta" />
-                    <TextBlock Text="El zoom (Ctrl + rueda o Ctrl +/−) se recuerda en cada cuenta." Style="{StaticResource Hint}" />
-                    <TextBlock x:Name="NoAccountsText" Text="Todavía no hay cuentas." Margin="0,12,0,0"
+                    <TextBlock Text="{DynamicResource L.Settings.PerAccount}" />
+                    <TextBlock Text="{DynamicResource L.Settings.PerAccountHint}" Style="{StaticResource Hint}" />
+                    <TextBlock x:Name="NoAccountsText" Text="{DynamicResource L.Settings.NoAccounts}" Margin="0,12,0,0"
                                Style="{StaticResource Hint}" Visibility="Collapsed" />
                     <ItemsControl x:Name="AccountsList" Margin="0,8,0,0">
                         <ItemsControl.ItemTemplate>
@@ -206,15 +219,15 @@
                                         <ColumnDefinition Width="Auto" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
-                                    <Image Source="{Binding Icon}" Width="20" Height="20" VerticalAlignment="Center"
+                                    <Image Source="{Binding DisplayIcon}" Width="20" Height="20" VerticalAlignment="Center"
                                            RenderOptions.BitmapScalingMode="HighQuality" />
                                     <TextBlock Grid.Column="1" Text="{Binding Name}" Margin="12,0" VerticalAlignment="Center"
                                                TextTrimming="CharacterEllipsis" />
                                     <TextBlock Grid.Column="2" Text="{Binding ZoomText}" VerticalAlignment="Center"
                                                Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                                    <Button Grid.Column="3" Content="Restablecer zoom" Margin="10,0,20,0" Padding="10,4"
+                                    <Button Grid.Column="3" Content="{DynamicResource L.Account.ResetZoom}" Margin="10,0,20,0" Padding="10,4"
                                             Click="OnResetZoomClick" />
-                                    <CheckBox Grid.Column="4" Content="Avisos" VerticalAlignment="Center"
+                                    <CheckBox Grid.Column="4" Content="{DynamicResource L.Settings.Alerts}" VerticalAlignment="Center"
                                               IsChecked="{Binding NotificationsEnabled, Mode=TwoWay}" />
                                 </Grid>
                             </DataTemplate>
@@ -224,7 +237,7 @@
             </Border>
 
             <!-- Navegación -->
-            <TextBlock Text="Navegación" Style="{StaticResource SectionTitle}" />
+            <TextBlock Text="{DynamicResource L.Settings.Navigation}" Style="{StaticResource SectionTitle}" />
             <Border Style="{StaticResource Row}">
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -232,15 +245,15 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel>
-                        <TextBlock Text="Abrir enlaces externos" />
-                        <TextBlock Text="Enlaces que no son de Google ni de Microsoft." Style="{StaticResource Hint}" />
+                        <TextBlock Text="{DynamicResource L.Settings.ExternalLinks}" />
+                        <TextBlock Text="{DynamicResource L.Settings.ExternalLinksHint}" Style="{StaticResource Hint}" />
                     </StackPanel>
                     <ComboBox x:Name="LinksBox" MinWidth="170" Grid.Column="1" VerticalAlignment="Center" Margin="16,0,0,0" />
                 </Grid>
             </Border>
 
             <!-- Rendimiento -->
-            <TextBlock Text="Rendimiento" Style="{StaticResource SectionTitle}" />
+            <TextBlock Text="{DynamicResource L.Settings.Performance}" Style="{StaticResource SectionTitle}" />
             <Border Style="{StaticResource Row}">
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -248,8 +261,8 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel>
-                        <TextBlock Text="Recargar cuentas automáticamente" />
-                        <TextBlock Text="Evita que Gmail u Outlook se queden colgados tras muchas horas abiertos. Nunca recarga la cuenta que estás usando."
+                        <TextBlock Text="{DynamicResource L.Settings.AutoReload}" />
+                        <TextBlock Text="{DynamicResource L.Settings.AutoReloadHint}"
                                    Style="{StaticResource Hint}" />
                     </StackPanel>
                     <ComboBox x:Name="ReloadBox" MinWidth="170" Grid.Column="1" VerticalAlignment="Center" Margin="16,0,0,0" />
@@ -262,8 +275,8 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel>
-                        <TextBlock Text="Suspender cuentas en segundo plano" />
-                        <TextBlock Text="Ahorra memoria con las cuentas que llevas 15 minutos sin abrir. Sus avisos pueden llegar con retraso hasta que vuelvas a abrirlas."
+                        <TextBlock Text="{DynamicResource L.Settings.Suspend}" />
+                        <TextBlock Text="{DynamicResource L.Settings.SuspendHint}"
                                    Style="{StaticResource Hint}" />
                     </StackPanel>
                     <CheckBox x:Name="SuspendBox" Grid.Column="1" VerticalAlignment="Center" Margin="16,0,0,0" />
@@ -276,19 +289,19 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel>
-                        <TextBlock Text="Caché" />
-                        <TextBlock Text="Borra los archivos temporales de todas las cuentas. No cierra ninguna sesión."
+                        <TextBlock Text="{DynamicResource L.Settings.Cache}" />
+                        <TextBlock Text="{DynamicResource L.Settings.CacheHint}"
                                    Style="{StaticResource Hint}" />
                         <TextBlock x:Name="CacheStatus" Style="{StaticResource Hint}" Visibility="Collapsed" />
                     </StackPanel>
-                    <Button x:Name="ClearCacheButton" Grid.Column="1" Content="Borrar caché"
+                    <Button x:Name="ClearCacheButton" Grid.Column="1" Content="{DynamicResource L.Settings.ClearCache}"
                             VerticalAlignment="Center" Margin="16,0,0,0" Padding="14,6"
                             Click="OnClearCacheClick" />
                 </Grid>
             </Border>
 
             <TextBlock Margin="2,28,0,0" Style="{StaticResource Hint}"
-                       Text="Todo se guarda solo en este equipo, en %LOCALAPPDATA%\MiCorreo. SomeMail no tiene telemetría ni servidores propios." />
+                       Text="{DynamicResource L.Settings.Privacy}" />
         </StackPanel>
     </ScrollViewer>
 </UserControl>

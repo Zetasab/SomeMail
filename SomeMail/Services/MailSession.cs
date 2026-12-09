@@ -46,6 +46,8 @@ public sealed class MailSession : IDisposable
 
     public event EventHandler<double>? ZoomChanged;
 
+    public event EventHandler? SleepStateChanged;
+
     public Account Account { get; }
 
     public WebView2 View { get; }
@@ -57,6 +59,13 @@ public sealed class MailSession : IDisposable
     public DateTime? HiddenSinceUtc { get; private set; } = DateTime.UtcNow;
 
     public bool IsSuspended => View.CoreWebView2?.IsSuspended ?? false;
+
+    // Estado propio: al mostrarse, WebView2 reanuda la vista por su cuenta sin avisar,
+    // así que IsSuspended no sirve para saber si hay que actualizar el indicador
+    public bool IsAsleep { get; private set; }
+
+    // Puesta en reposo a mano: los ajustes no la despiertan, solo seleccionarla o "Despertar"
+    public bool IsSleepingManually { get; private set; }
 
     public async Task InitializeAsync()
     {
@@ -117,29 +126,68 @@ public sealed class MailSession : IDisposable
         }
     }
 
-    public async Task TrySuspendAsync()
+    public async Task<bool> TrySuspendAsync(bool manual = false)
     {
-        if (View.CoreWebView2 is not { IsSuspended: false } core)
+        if (View.CoreWebView2 is not { } core)
         {
-            return;
+            return false;
+        }
+
+        if (core.IsSuspended)
+        {
+            IsSleepingManually |= manual;
+            SetAsleep(true);
+            return true;
         }
 
         try
         {
-            await core.TrySuspendAsync();
+            // Pide al motor que suelte memoria antes de congelar la página
+            core.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Low;
+            if (await core.TrySuspendAsync())
+            {
+                IsSleepingManually = manual;
+                SetAsleep(true);
+                return true;
+            }
         }
         catch (InvalidOperationException)
         {
             // WebView2 no permite suspender una vista visible; se reintenta en la siguiente pasada
         }
+
+        core.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Normal;
+        return false;
     }
 
     public void Resume()
     {
-        if (View.CoreWebView2 is { IsSuspended: true } core)
+        IsSleepingManually = false;
+        if (View.CoreWebView2 is { } core)
         {
-            core.Resume();
+            if (core.IsSuspended)
+            {
+                core.Resume();
+            }
+
+            if (IsAsleep)
+            {
+                core.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Normal;
+            }
         }
+
+        SetAsleep(false);
+    }
+
+    private void SetAsleep(bool asleep)
+    {
+        if (IsAsleep == asleep)
+        {
+            return;
+        }
+
+        IsAsleep = asleep;
+        SleepStateChanged?.Invoke(this, EventArgs.Empty);
     }
 
     public async Task ClearCacheAsync()

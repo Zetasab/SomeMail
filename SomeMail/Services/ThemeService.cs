@@ -7,7 +7,6 @@ namespace SomeMail.Services;
 
 public sealed record AccentTheme(
     string Id,
-    string DisplayName,
     Color? Accent,
     Color? DarkBackground,
     Color? LightBackground);
@@ -18,10 +17,10 @@ public static class ThemeService
 
     public static IReadOnlyList<AccentTheme> Themes { get; } =
     [
-        new(DefaultThemeId, "Windows", null, null, null),
-        new("midnight", "Medianoche", Color.FromRgb(0x8B, 0x7C, 0xF6), Color.FromRgb(0x15, 0x13, 0x1F), Color.FromRgb(0xF3, 0xF1, 0xFA)),
-        new("forest", "Bosque", Color.FromRgb(0x3F, 0xA6, 0x72), Color.FromRgb(0x0F, 0x18, 0x14), Color.FromRgb(0xEF, 0xF5, 0xF1)),
-        new("ember", "Brasa", Color.FromRgb(0xE2, 0x70, 0x3A), Color.FromRgb(0x1B, 0x13, 0x10), Color.FromRgb(0xFA, 0xF3, 0xEE)),
+        new(DefaultThemeId, null, null, null),
+        new("midnight", Color.FromRgb(0x8B, 0x7C, 0xF6), Color.FromRgb(0x15, 0x13, 0x1F), Color.FromRgb(0xF3, 0xF1, 0xFA)),
+        new("forest", Color.FromRgb(0x3F, 0xA6, 0x72), Color.FromRgb(0x0F, 0x18, 0x14), Color.FromRgb(0xEF, 0xF5, 0xF1)),
+        new("ember", Color.FromRgb(0xE2, 0x70, 0x3A), Color.FromRgb(0x1B, 0x13, 0x10), Color.FromRgb(0xFA, 0xF3, 0xEE)),
     ];
 
     // Claves de los pinceles de acento del tema Fluent; al definirlas en Application.Resources

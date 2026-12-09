@@ -1,14 +1,18 @@
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using SomeMail.Models;
+using SomeMail.Services;
 
 namespace SomeMail.ViewModels;
 
 public sealed class AccountItem(Account account, ImageSource icon) : INotifyPropertyChanged
 {
     private ImageSource _icon = icon;
+    private BitmapSource? _customIcon;
     private int _unread;
+    private bool _isAsleep;
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -26,6 +30,7 @@ public sealed class AccountItem(Account account, ImageSource icon) : INotifyProp
 
             Account.Name = value;
             OnPropertyChanged();
+            OnPropertyChanged(nameof(StateText));
         }
     }
 
@@ -36,8 +41,26 @@ public sealed class AccountItem(Account account, ImageSource icon) : INotifyProp
         {
             _icon = value;
             OnPropertyChanged();
+            OnPropertyChanged(nameof(DisplayIcon));
         }
     }
+
+    // Icono elegido por el usuario; el del servicio pasa entonces a un badge pequeño
+    public BitmapSource? CustomIcon
+    {
+        get => _customIcon;
+        set
+        {
+            _customIcon = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(HasCustomIcon));
+            OnPropertyChanged(nameof(DisplayIcon));
+        }
+    }
+
+    public bool HasCustomIcon => CustomIcon is not null;
+
+    public ImageSource DisplayIcon => CustomIcon ?? Icon;
 
     public int Unread
     {
@@ -57,6 +80,29 @@ public sealed class AccountItem(Account account, ImageSource icon) : INotifyProp
     }
 
     public bool HasUnread => Unread > 0;
+
+    public bool IsAsleep
+    {
+        get => _isAsleep;
+        set
+        {
+            if (_isAsleep == value)
+            {
+                return;
+            }
+
+            _isAsleep = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(IsAwake));
+            OnPropertyChanged(nameof(StateText));
+        }
+    }
+
+    public bool IsAwake => !IsAsleep;
+
+    public string StateText => IsAsleep ? Loc.Format("Account.AsleepState", Name) : Name;
+
+    public void RefreshLocalizedText() => OnPropertyChanged(nameof(StateText));
 
     public bool NotificationsMuted
     {

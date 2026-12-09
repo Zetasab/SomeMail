@@ -29,6 +29,7 @@ public sealed class SingleInstance : IDisposable
         {
             using (handle)
             {
+                WindowActivation.AllowOtherProcessToActivate();
                 handle.Set();
             }
         }

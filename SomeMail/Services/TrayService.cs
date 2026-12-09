@@ -9,14 +9,16 @@ public sealed class TrayService : IDisposable
     private readonly Forms.NotifyIcon _notifyIcon;
     private System.Drawing.Icon? _icon;
     private IntPtr _iconHandle;
+    private readonly Forms.ToolStripItem _openItem;
+    private readonly Forms.ToolStripItem _exitItem;
     private bool? _showingUnreadDot;
 
     public TrayService()
     {
         var menu = new Forms.ContextMenuStrip();
-        menu.Items.Add("Abrir SomeMail", null, (_, _) => OpenRequested?.Invoke(this, EventArgs.Empty));
+        _openItem = menu.Items.Add(Loc.Get("Tray.Open"), null, (_, _) => OpenRequested?.Invoke(this, EventArgs.Empty));
         menu.Items.Add(new Forms.ToolStripSeparator());
-        menu.Items.Add("Salir", null, (_, _) => ExitRequested?.Invoke(this, EventArgs.Empty));
+        _exitItem = menu.Items.Add(Loc.Get("Tray.Exit"), null, (_, _) => ExitRequested?.Invoke(this, EventArgs.Empty));
 
         _notifyIcon = new Forms.NotifyIcon { ContextMenuStrip = menu, Text = "SomeMail" };
         _notifyIcon.MouseClick += (_, e) =>
@@ -44,7 +46,13 @@ public sealed class TrayService : IDisposable
             _showingUnreadDot = showDot;
         }
 
-        _notifyIcon.Text = total > 0 ? $"SomeMail · {total} sin leer" : "SomeMail";
+        _notifyIcon.Text = total > 0 ? $"SomeMail · {Loc.Format("Unread.Count", total)}" : "SomeMail";
+    }
+
+    public void RefreshTexts()
+    {
+        _openItem.Text = Loc.Get("Tray.Open");
+        _exitItem.Text = Loc.Get("Tray.Exit");
     }
 
     public void Dispose()

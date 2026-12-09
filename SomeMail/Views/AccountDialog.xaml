@@ -84,7 +84,7 @@
         <TextBlock x:Name="HeaderText" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,20" />
 
         <StackPanel x:Name="ProviderPanel" Margin="0,0,0,18">
-            <TextBlock Text="Servicio" Margin="0,0,0,8"
+            <TextBlock Text="{DynamicResource L.AccountDialog.Service}" Margin="0,0,0,8"
                        Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
             <UniformGrid Columns="2">
                 <RadioButton x:Name="GmailOption" Content="Gmail" Margin="0,0,6,0"
@@ -94,13 +94,43 @@
             </UniformGrid>
         </StackPanel>
 
-        <TextBlock Text="Nombre" Margin="0,0,0,8"
+        <TextBlock Text="{DynamicResource L.AccountDialog.Name}" Margin="0,0,0,8"
                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
         <TextBox x:Name="NameBox" MaxLength="40" />
 
+        <TextBlock Text="{DynamicResource L.AccountDialog.Icon}" Margin="0,18,0,8"
+                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <!-- Igual que en la barra lateral: tu icono en grande y el del servicio en pequeño abajo a la izquierda -->
+            <Grid Width="40" Height="40" VerticalAlignment="Top" Margin="0,2,0,0">
+                <Image x:Name="IconPreview" RenderOptions.BitmapScalingMode="HighQuality" />
+                <Border x:Name="ProviderBadge" Width="20" Height="20" CornerRadius="10"
+                        HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="-6,0,0,-5"
+                        Background="{DynamicResource SolidBackgroundFillColorBaseBrush}">
+                    <Image x:Name="ProviderBadgeImage" Width="14" Height="14"
+                           RenderOptions.BitmapScalingMode="HighQuality" />
+                </Border>
+            </Grid>
+            <StackPanel Grid.Column="1" Margin="16,0,0,0">
+                <StackPanel Orientation="Horizontal">
+                    <Button Content="{DynamicResource L.AccountDialog.ChooseIcon}" Padding="12,5"
+                            Click="OnChooseIconClick" />
+                    <Button x:Name="RemoveIconButton" Content="{DynamicResource L.AccountDialog.RemoveIcon}"
+                            Padding="12,5" Margin="8,0,0,0" Click="OnRemoveIconClick" />
+                </StackPanel>
+                <TextBlock x:Name="IconHint" Text="{DynamicResource L.AccountDialog.IconHint}" Margin="0,6,0,0"
+                           FontSize="12" TextWrapping="Wrap"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+            </StackPanel>
+        </Grid>
+
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,28,0,0">
-            <Button Content="Cancelar" IsCancel="True" MinWidth="100" Margin="0,0,8,0" />
-            <Button x:Name="SaveButton" Content="Guardar" IsDefault="True" MinWidth="100"
+            <Button Content="{DynamicResource L.Dialog.Cancel}" IsCancel="True" MinWidth="100" Margin="0,0,8,0" />
+            <Button x:Name="SaveButton" Content="{DynamicResource L.Dialog.Save}" IsDefault="True" MinWidth="100"
                     Style="{DynamicResource AccentButtonStyle}"
                     Click="OnSaveClick" />
         </StackPanel>

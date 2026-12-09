@@ -42,6 +42,7 @@ public partial class MainWindow : Window
     private bool _isSettingsOpen;
     private bool _hotkeyAvailable = true;
     private bool _allowClose;
+    private WindowState _stateBeforeMinimize = WindowState.Normal;
 
     public MainWindow()
     {
@@ -53,6 +54,19 @@ public partial class MainWindow : Window
         _hotkey.Pressed += ToggleVisibility;
         ApplySidebarMode(_settings.SidebarCollapsed, animate: false);
         ApplySettings();
+        if (_settings.WindowPlacement?.Maximized == true)
+        {
+            WindowState = WindowState.Maximized;
+            _stateBeforeMinimize = WindowState.Maximized;
+        }
+
+        StateChanged += (_, _) =>
+        {
+            if (WindowState != WindowState.Minimized)
+            {
+                _stateBeforeMinimize = WindowState;
+            }
+        };
 
         Loaded += OnLoaded;
         PreviewKeyDown += OnPreviewKeyDown;
@@ -64,6 +78,7 @@ public partial class MainWindow : Window
             SelectAccount(id);
         });
         ProviderIcons.Updated += OnProviderIconUpdated;
+        Loc.Changed += OnLanguageChanged;
         SystemEvents.UserPreferenceChanged += OnSystemPreferenceChanged;
         _maintenanceTimer.Tick += async (_, _) => await RunMaintenanceAsync();
         _saveAccountsTimer.Tick += (_, _) =>
@@ -82,16 +97,39 @@ public partial class MainWindow : Window
         Show();
         if (WindowState == WindowState.Minimized)
         {
-            WindowState = WindowState.Normal;
+            WindowState = _stateBeforeMinimize;
         }
 
-        Activate();
+        WindowActivation.BringToFront(this);
     }
 
     public void AllowClose() => _allowClose = true;
 
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        if (_settings.WindowPlacement is { } placement)
+        {
+            WindowPlacementService.TryRestore(this, placement);
+        }
+    }
+
+    // Con la ventana oculta no se guarda: ya se guardó al ocultarla, y si arrancó oculta
+    // con Windows no ha cambiado
+    private void SaveWindowPlacement()
+    {
+        if (!IsVisible || WindowPlacementService.Capture(this) is not { } placement)
+        {
+            return;
+        }
+
+        _settings.WindowPlacement = placement;
+        _settingsStore.Save(_settings);
+    }
+
     protected override void OnClosing(CancelEventArgs e)
     {
+        SaveWindowPlacement();
         if (_allowClose)
         {
             base.OnClosing(e);
@@ -115,7 +153,11 @@ public partial class MainWindow : Window
         {
             StartHidden = false;
             Hide();
-            WindowState = WindowState.Normal;
+            WindowState = _stateBeforeMinimize;
+        }
+        else
+        {
+            WindowActivation.BringToFront(this);
         }
 
         var accounts = _store.Load();
@@ -129,7 +171,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             Log.Error("Create WebView2 environment", ex);
-            MessageBox.Show(this, "No se pudo iniciar el motor web (WebView2).", "SomeMail",
+            MessageBox.Show(this, Loc.Get("Error.WebViewStart"), "SomeMail",
                 MessageBoxButton.OK, MessageBoxImage.Error);
             ExitApplication();
             return;
@@ -154,9 +196,13 @@ public partial class MainWindow : Window
         _sessions[account.Id] = session;
         ViewHost.Children.Add(session.View);
 
-        var item = new AccountItem(account, ProviderIcons.Get(account.Provider));
+        var item = new AccountItem(account, ProviderIcons.Get(account.Provider))
+        {
+            CustomIcon = AccountIcons.Load(account.Id),
+        };
         item.PropertyChanged += OnAccountItemPropertyChanged;
         session.ZoomChanged += (_, zoom) => item.ZoomFactor = zoom;
+        session.SleepStateChanged += (_, _) => item.IsAsleep = session.IsAsleep;
         _items.Add(item);
         return session;
     }
@@ -187,6 +233,8 @@ public partial class MainWindow : Window
         {
             _sessions[selected.Account.Id].View.Focus();
         }
+
+        UpdateEmptyState();
     }
 
     private void SelectAccount(string accountId)
@@ -227,7 +275,7 @@ public partial class MainWindow : Window
     {
         var total = _settings.ShowUnreadCount ? _items.Sum(i => i.Unread) : 0;
         Taskbar.Overlay = total > 0 ? IconFactory.CreateTaskbarBadge(total) : null;
-        Taskbar.Description = total > 0 ? $"{total} sin leer" : "";
+        Taskbar.Description = total > 0 ? Loc.Format("Unread.Count", total) : "";
         Title = total > 0 ? $"SomeMail ({total})" : "SomeMail";
         _tray.SetUnreadTotal(total);
     }
@@ -256,6 +304,7 @@ public partial class MainWindow : Window
 
         var account = new Account { Name = dialog.AccountName, Provider = dialog.Provider };
         var session = AddSession(account);
+        ApplyIconChange(_items[^1], dialog);
         SaveAccounts();
         UpdateEmptyState();
         AccountList.SelectedItem = _items[^1];
@@ -270,6 +319,81 @@ public partial class MainWindow : Window
         }
     }
 
+    private async void OnSleepClick(object sender, RoutedEventArgs e)
+    {
+        if (ItemFrom(sender) is { } item)
+        {
+            await SleepAccountAsync(item);
+        }
+    }
+
+    private async void OnSleepToggleClick(object sender, RoutedEventArgs e)
+    {
+        if (ItemFrom(sender) is not { } item)
+        {
+            return;
+        }
+
+        if (item.IsAsleep)
+        {
+            _sessions[item.Account.Id].Resume();
+            AccountList.SelectedItem = item;
+        }
+        else
+        {
+            await SleepAccountAsync(item);
+        }
+    }
+
+    private void OnWakeClick(object sender, RoutedEventArgs e)
+    {
+        if (ItemFrom(sender) is { } item)
+        {
+            _sessions[item.Account.Id].Resume();
+        }
+    }
+
+    private async Task SleepAccountAsync(AccountItem item)
+    {
+        if (!_sessions.TryGetValue(item.Account.Id, out var session))
+        {
+            return;
+        }
+
+        if (_selectionBeforeSettings == item)
+        {
+            _selectionBeforeSettings = NextAwakeItem(item);
+        }
+
+        if (AccountList.SelectedItem == item)
+        {
+            AccountList.SelectedItem = NextAwakeItem(item);
+            // WebView2 rechaza suspender una vista visible: se espera a que se aplique la ocultación
+            await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Background);
+        }
+
+        if (!await session.TrySuspendAsync(manual: true))
+        {
+            await Task.Delay(500);
+            await session.TrySuspendAsync(manual: true);
+        }
+    }
+
+    private AccountItem? NextAwakeItem(AccountItem current)
+    {
+        var index = _items.IndexOf(current);
+        for (var offset = 1; offset < _items.Count; offset++)
+        {
+            var candidate = _items[(index + offset) % _items.Count];
+            if (!candidate.IsAsleep)
+            {
+                return candidate;
+            }
+        }
+
+        return null;
+    }
+
     private void OnResetZoomClick(object sender, RoutedEventArgs e)
     {
         if (ItemFrom(sender) is { } item)
@@ -280,18 +404,40 @@ public partial class MainWindow : Window
 
     private void ResetZoom(AccountItem item) => _sessions[item.Account.Id].ResetZoom();
 
-    private void OnRenameClick(object sender, RoutedEventArgs e)
+    private void OnEditClick(object sender, RoutedEventArgs e)
     {
         if (ItemFrom(sender) is not { } item)
         {
             return;
         }
 
-        var dialog = AccountDialog.ForRename(this, item.Account);
+        var dialog = AccountDialog.ForEdit(this, item.Account, item.CustomIcon);
         if (dialog.ShowDialog() == true)
         {
             item.Name = dialog.AccountName;
+            ApplyIconChange(item, dialog);
             SaveAccounts();
+        }
+    }
+
+    private static void ApplyIconChange(AccountItem item, AccountDialog dialog)
+    {
+        if (!dialog.IconChanged)
+        {
+            return;
+        }
+
+        if (dialog.CustomIcon is { } icon)
+        {
+            if (AccountIcons.TrySave(item.Account.Id, icon))
+            {
+                item.CustomIcon = icon;
+            }
+        }
+        else
+        {
+            AccountIcons.Delete(item.Account.Id);
+            item.CustomIcon = null;
         }
     }
 
@@ -326,9 +472,9 @@ public partial class MainWindow : Window
 
         var confirmed = ConfirmDialog.Ask(
             this,
-            $"¿Eliminar «{item.Name}»?",
-            "Se cerrará la sesión y se borrarán las cookies y los datos guardados de esta cuenta en este equipo. Tu correo no se toca.",
-            "Eliminar");
+            Loc.Format("Delete.Title", item.Name),
+            Loc.Get("Delete.Body"),
+            Loc.Get("Delete.Confirm"));
         if (!confirmed)
         {
             return;
@@ -337,6 +483,7 @@ public partial class MainWindow : Window
         var index = _items.IndexOf(item);
         var session = _sessions[item.Account.Id];
         session.MarkProfileForDeletion();
+        AccountIcons.Delete(item.Account.Id);
         ViewHost.Children.Remove(session.View);
         session.Dispose();
         _sessions.Remove(item.Account.Id);
@@ -398,7 +545,7 @@ public partial class MainWindow : Window
         {
             AccountList.SelectedItem = _selectionBeforeSettings is { } previous && _items.Contains(previous)
                 ? previous
-                : _items.FirstOrDefault();
+                : _items.FirstOrDefault(i => !i.IsAsleep);
         }
     }
 
@@ -413,7 +560,7 @@ public partial class MainWindow : Window
         foreach (var session in _sessions.Values)
         {
             session.SetColorScheme(_settings.ThemeMode);
-            if (!_settings.SuspendBackgroundAccounts)
+            if (!_settings.SuspendBackgroundAccounts && !session.IsSleepingManually)
             {
                 session.Resume();
             }
@@ -421,6 +568,16 @@ public partial class MainWindow : Window
 
         UpdateUnreadTotal();
         _settingsStore.Save(_settings);
+    }
+
+    private void OnLanguageChanged()
+    {
+        _tray.RefreshTexts();
+        UpdateUnreadTotal();
+        foreach (var item in _items)
+        {
+            item.RefreshLocalizedText();
+        }
     }
 
     private void OnSystemPreferenceChanged(object sender, UserPreferenceChangedEventArgs e)
@@ -467,6 +624,7 @@ public partial class MainWindow : Window
     {
         if (IsVisible && IsActive && WindowState != WindowState.Minimized)
         {
+            SaveWindowPlacement();
             Hide();
         }
         else
@@ -484,7 +642,7 @@ public partial class MainWindow : Window
 
     private void ApplySidebarMode(bool collapsed, bool animate)
     {
-        ToggleSidebarButton.ToolTip = collapsed ? "Expandir barra lateral" : "Contraer barra lateral";
+        ToggleSidebarButton.SetResourceReference(ToolTipProperty, collapsed ? "L.Sidebar.Expand" : "L.Sidebar.Collapse");
         var targetWidth = collapsed ? CompactSidebarWidth : ExpandedSidebarWidth;
 
         // Durante la animación se usa siempre el modo compacto: los textos no caben en los anchos
@@ -567,13 +725,18 @@ public partial class MainWindow : Window
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             Log.Error("Save accounts", ex);
-            MessageBox.Show(this, "No se pudo guardar la lista de cuentas.", "SomeMail",
+            MessageBox.Show(this, Loc.Get("Error.SaveAccounts"), "SomeMail",
                 MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
-    private void UpdateEmptyState() =>
+    private void UpdateEmptyState()
+    {
         EmptyState.Visibility = _items.Count == 0 && !_isSettingsOpen ? Visibility.Visible : Visibility.Collapsed;
+        AllAsleepState.Visibility = _items.Count > 0 && !_isSettingsOpen && AccountList.SelectedItem is null
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+    }
 
     private void ExitApplication()
     {

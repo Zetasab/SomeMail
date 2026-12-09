@@ -36,6 +36,8 @@ public sealed class AppSettings
 
     public string AccentTheme { get; set; } = ThemeService.DefaultThemeId;
 
+    public AppLanguage Language { get; set; } = AppLanguage.System;
+
     public CloseAction CloseAction { get; set; } = CloseAction.MinimizeToTray;
 
     public bool GlobalHotkeyEnabled { get; set; } = true;
@@ -50,6 +52,9 @@ public sealed class AppSettings
     public int AutoReloadHours { get; set; }
 
     public bool SuspendBackgroundAccounts { get; set; }
+
+    // null = primera vez: tamaño y posición por defecto
+    public SavedWindowPlacement? WindowPlacement { get; set; }
 }
 
 public sealed class SettingsStore

@@ -19,10 +19,11 @@ public sealed class NotificationService : IDisposable
             var builder = new ToastContentBuilder()
                 .AddArgument(AccountArgument, account.Id)
                 .AddText(account.Name)
-                .AddText(added == 1 ? "Tienes 1 correo nuevo" : $"Tienes {added} correos nuevos")
-                .AddAttributionText($"{unread} sin leer");
+                .AddText(added == 1 ? Loc.Get("Toast.OneNew") : Loc.Format("Toast.ManyNew", added))
+                .AddAttributionText(Loc.Format("Unread.Count", unread));
 
-            var iconPath = ProviderIcons.GetToastLogoPath(account.Provider);
+            var customIcon = AccountIcons.GetPath(account.Id);
+            var iconPath = File.Exists(customIcon) ? customIcon : ProviderIcons.GetToastLogoPath(account.Provider);
             if (iconPath is not null)
             {
                 builder.AddAppLogoOverride(new Uri(iconPath));

@@ -1,0 +1,301 @@
+<Window x:Class="SomeMail.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="SomeMail"
+        Width="1320" Height="860"
+        MinWidth="760" MinHeight="480"
+        WindowStartupLocation="CenterScreen">
+    <Window.TaskbarItemInfo>
+        <TaskbarItemInfo x:Name="Taskbar" />
+    </Window.TaskbarItemInfo>
+
+    <Window.Resources>
+        <ContextMenu x:Key="AccountMenu" x:Shared="False">
+            <MenuItem Header="{DynamicResource L.Account.Sleep}" Click="OnSleepClick"
+                      Visibility="{Binding IsAwake, Converter={StaticResource BoolToVisibility}}" />
+            <MenuItem Header="{DynamicResource L.Account.Wake}" Click="OnWakeClick"
+                      Visibility="{Binding IsAsleep, Converter={StaticResource BoolToVisibility}}" />
+            <MenuItem Header="{DynamicResource L.Account.Reload}" Click="OnReloadClick" />
+            <MenuItem Header="{DynamicResource L.Account.Edit}" Click="OnEditClick" />
+            <MenuItem Header="{DynamicResource L.Account.Mute}" IsCheckable="True"
+                      IsChecked="{Binding NotificationsMuted, Mode=TwoWay}" />
+            <MenuItem Header="{DynamicResource L.Account.ResetZoom}" Click="OnResetZoomClick" />
+            <Separator />
+            <MenuItem Header="{DynamicResource L.Account.MoveUp}" Click="OnMoveUpClick" />
+            <MenuItem Header="{DynamicResource L.Account.MoveDown}" Click="OnMoveDownClick" />
+            <Separator />
+            <MenuItem Header="{DynamicResource L.Account.Delete}" Click="OnDeleteClick" />
+        </ContextMenu>
+
+        <!-- Icono de la cuenta: en reposo se atenúa y lleva una luna en la esquina -->
+        <Style x:Key="AccountIconStyle" TargetType="Image">
+            <Setter Property="RenderOptions.BitmapScalingMode" Value="HighQuality" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsAsleep}" Value="True">
+                    <Setter Property="Opacity" Value="0.4" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Con icono propio, el del servicio queda en pequeño abajo a la izquierda (abajo a la derecha va la luna) -->
+        <Style x:Key="ProviderBadgeStyle" TargetType="Border">
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="VerticalAlignment" Value="Bottom" />
+            <Setter Property="Background" Value="{DynamicResource SolidBackgroundFillColorBaseBrush}" />
+            <Setter Property="Visibility" Value="{Binding HasCustomIcon, Converter={StaticResource BoolToVisibility}}" />
+        </Style>
+
+        <Style x:Key="SleepBadgeStyle" TargetType="Border">
+            <Setter Property="Width" Value="13" />
+            <Setter Property="Height" Value="13" />
+            <Setter Property="CornerRadius" Value="6.5" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="VerticalAlignment" Value="Bottom" />
+            <Setter Property="Margin" Value="0,0,-4,-3" />
+            <Setter Property="Background" Value="{DynamicResource SolidBackgroundFillColorBaseBrush}" />
+            <Setter Property="Visibility" Value="{Binding IsAsleep, Converter={StaticResource BoolToVisibility}}" />
+        </Style>
+
+        <!-- Botón de reposo: aparece al pasar el ratón; en una cuenta dormida la despierta -->
+        <Style x:Key="SleepToggleButtonStyle" TargetType="Button" BasedOn="{StaticResource GhostButtonStyle}">
+            <Setter Property="Visibility" Value="Collapsed" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="ToolTip" Value="{DynamicResource L.Account.SleepTip}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                    <Setter Property="Visibility" Value="Visible" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsAsleep}" Value="True">
+                    <Setter Property="ToolTip" Value="{DynamicResource L.Account.Wake}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="SleepToggleGlyphStyle" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{StaticResource IconFont}" />
+            <Setter Property="Text" Value="&#xE921;" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsAsleep}" Value="True">
+                    <Setter Property="Text" Value="&#xE706;" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <DataTemplate x:Key="ExpandedAccountTemplate">
+            <Grid Background="Transparent" MinHeight="30"
+                  ToolTip="{Binding StateText}"
+                  ContextMenu="{StaticResource AccountMenu}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <Grid VerticalAlignment="Center">
+                    <Image Source="{Binding DisplayIcon}" Width="20" Height="20" Style="{StaticResource AccountIconStyle}" />
+                    <Border Style="{StaticResource ProviderBadgeStyle}" Width="13" Height="13" CornerRadius="6.5" Margin="-5,0,0,-4">
+                        <Image Source="{Binding Icon}" Width="9" Height="9" Style="{StaticResource AccountIconStyle}" />
+                    </Border>
+                    <Border Style="{StaticResource SleepBadgeStyle}">
+                        <TextBlock Text="&#xE708;" FontFamily="{StaticResource IconFont}" FontSize="9"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                </Grid>
+                <TextBlock Grid.Column="1" Text="{Binding Name}"
+                           Margin="12,0,8,0"
+                           VerticalAlignment="Center"
+                           TextTrimming="CharacterEllipsis">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsAsleep}" Value="True">
+                                    <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+                <Border Grid.Column="2"
+                        MinWidth="22" Height="18" Padding="6,0"
+                        CornerRadius="9"
+                        VerticalAlignment="Center"
+                        Background="{DynamicResource AccentFillColorDefaultBrush}"
+                        Visibility="{Binding HasUnread, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Text="{Binding UnreadText}"
+                               FontSize="11" FontWeight="SemiBold"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                               Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
+                </Border>
+
+                <Button Grid.Column="3"
+                        Click="OnSleepToggleClick"
+                        Width="24" Height="24" Margin="4,0,-4,0"
+                        VerticalAlignment="Center"
+                        Style="{StaticResource SleepToggleButtonStyle}">
+                    <TextBlock Style="{StaticResource SleepToggleGlyphStyle}" FontSize="10" />
+                </Button>
+            </Grid>
+        </DataTemplate>
+
+        <DataTemplate x:Key="CompactAccountTemplate">
+            <StackPanel Background="Transparent" Margin="0,4"
+                        ToolTip="{Binding StateText}"
+                        ContextMenu="{StaticResource AccountMenu}">
+                <Grid HorizontalAlignment="Center">
+                    <Image Source="{Binding DisplayIcon}" Width="24" Height="24" Style="{StaticResource AccountIconStyle}" />
+                    <Border Style="{StaticResource ProviderBadgeStyle}" Width="15" Height="15" CornerRadius="7.5" Margin="-5,0,0,-4">
+                        <Image Source="{Binding Icon}" Width="11" Height="11" Style="{StaticResource AccountIconStyle}" />
+                    </Border>
+                    <Border Style="{StaticResource SleepBadgeStyle}">
+                        <TextBlock Text="&#xE708;" FontFamily="{StaticResource IconFont}" FontSize="9"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <Border MinWidth="16" Height="16" Padding="4,0"
+                            CornerRadius="8"
+                            HorizontalAlignment="Right" VerticalAlignment="Top"
+                            Margin="0,-6,-12,0"
+                            Background="{DynamicResource AccentFillColorDefaultBrush}"
+                            Visibility="{Binding HasUnread, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock Text="{Binding UnreadText}"
+                                   FontSize="9.5" FontWeight="SemiBold"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
+                    </Border>
+                    <!-- Arriba a la izquierda: arriba a la derecha va el contador y abajo la luna -->
+                    <Button Click="OnSleepToggleClick"
+                            Width="18" Height="18" Margin="-14,-7,0,0"
+                            HorizontalAlignment="Left" VerticalAlignment="Top"
+                            Style="{StaticResource SleepToggleButtonStyle}">
+                        <Border Width="18" Height="18" CornerRadius="9"
+                                Background="{DynamicResource SolidBackgroundFillColorBaseBrush}"
+                                BorderThickness="1"
+                                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
+                            <TextBlock Style="{StaticResource SleepToggleGlyphStyle}" FontSize="9" />
+                        </Border>
+                    </Button>
+                </Grid>
+                <TextBlock Text="{Binding Name}"
+                           FontSize="10"
+                           Margin="0,5,0,0"
+                           HorizontalAlignment="Center"
+                           TextAlignment="Center"
+                           TextTrimming="CharacterEllipsis"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+            </StackPanel>
+        </DataTemplate>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <DockPanel x:Name="Sidebar" Grid.Column="0" Margin="8,8,8,12">
+            <DockPanel x:Name="SidebarHeader" DockPanel.Dock="Top" Margin="0,0,0,8">
+                <Button x:Name="ToggleSidebarButton"
+                        DockPanel.Dock="Left"
+                        Click="OnToggleSidebarClick"
+                        Style="{StaticResource GhostButtonStyle}"
+                        Width="40" Height="40" Padding="0"
+                        ToolTip="{DynamicResource L.Sidebar.Collapse}">
+                    <TextBlock Text="&#xE700;" FontFamily="{StaticResource IconFont}" FontSize="16" />
+                </Button>
+                <TextBlock x:Name="SidebarTitle"
+                           Text="{DynamicResource L.Sidebar.Accounts}"
+                           FontSize="12" FontWeight="SemiBold"
+                           Margin="8,0,0,0"
+                           VerticalAlignment="Center"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+            </DockPanel>
+
+            <!-- El primer elemento acoplado abajo queda en el borde inferior: la configuración va la última -->
+            <Button x:Name="SettingsButton"
+                    DockPanel.Dock="Bottom"
+                    Click="OnSettingsClick"
+                    Style="{StaticResource GhostButtonStyle}"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Left"
+                    Padding="14,9"
+                    Margin="0,2,0,0"
+                    ToolTip="{DynamicResource L.Sidebar.Settings}">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE713;" FontFamily="{StaticResource IconFont}" FontSize="14"
+                               VerticalAlignment="Center" />
+                    <TextBlock x:Name="SettingsLabel" Text="{DynamicResource L.Sidebar.Settings}" VerticalAlignment="Center" Margin="14,0,0,0" />
+                </StackPanel>
+            </Button>
+
+            <Button x:Name="AddAccountButton"
+                    DockPanel.Dock="Bottom"
+                    Click="OnAddAccountClick"
+                    Style="{StaticResource GhostButtonStyle}"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Left"
+                    Padding="14,9"
+                    Margin="0,8,0,0"
+                    ToolTip="{DynamicResource L.Sidebar.AddAccountTip}">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE710;" FontFamily="{StaticResource IconFont}" FontSize="14"
+                               VerticalAlignment="Center" />
+                    <TextBlock x:Name="AddAccountLabel" Text="{DynamicResource L.Sidebar.AddAccount}" VerticalAlignment="Center" Margin="14,0,0,0" />
+                </StackPanel>
+            </Button>
+
+            <ListBox x:Name="AccountList"
+                     SelectionChanged="OnAccountSelectionChanged"
+                     Background="Transparent"
+                     BorderThickness="0"
+                     HorizontalContentAlignment="Stretch"
+                     ItemTemplate="{StaticResource ExpandedAccountTemplate}"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled" />
+        </DockPanel>
+
+        <Border Grid.Column="1"
+                Margin="0,8,8,8"
+                Padding="1"
+                CornerRadius="10"
+                BorderThickness="1"
+                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
+            <Grid>
+                <Grid x:Name="ViewHost" />
+                <ContentControl x:Name="SettingsHost" Visibility="Collapsed" Focusable="False" />
+            </Grid>
+        </Border>
+
+        <StackPanel x:Name="EmptyState" Grid.Column="1"
+                    HorizontalAlignment="Center" VerticalAlignment="Center"
+                    MaxWidth="360"
+                    Visibility="Collapsed">
+            <TextBlock Text="&#xE715;" FontFamily="{StaticResource IconFont}" FontSize="40"
+                       HorizontalAlignment="Center" Margin="0,0,0,20"
+                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+            <TextBlock Text="{DynamicResource L.Empty.Title}" FontSize="20" FontWeight="SemiBold"
+                       HorizontalAlignment="Center" />
+            <TextBlock Text="{DynamicResource L.Empty.Body}"
+                       TextWrapping="Wrap" TextAlignment="Center" Margin="0,8,0,24"
+                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+            <Button Content="{DynamicResource L.Sidebar.AddAccount}" HorizontalAlignment="Center" Padding="20,8"
+                    Style="{DynamicResource AccentButtonStyle}"
+                    Click="OnAddAccountClick" />
+        </StackPanel>
+
+        <StackPanel x:Name="AllAsleepState" Grid.Column="1"
+                    HorizontalAlignment="Center" VerticalAlignment="Center"
+                    MaxWidth="360"
+                    Visibility="Collapsed">
+            <TextBlock Text="&#xE708;" FontFamily="{StaticResource IconFont}" FontSize="40"
+                       HorizontalAlignment="Center" Margin="0,0,0,20"
+                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+            <TextBlock Text="{DynamicResource L.AllAsleep.Title}" FontSize="20" FontWeight="SemiBold"
+                       HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
+            <TextBlock Text="{DynamicResource L.AllAsleep.Body}"
+                       TextWrapping="Wrap" TextAlignment="Center" Margin="0,8,0,0"
+                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+        </StackPanel>
+    </Grid>
+</Window>

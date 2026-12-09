@@ -16,6 +16,7 @@ public partial class App : Application
         base.OnStartup(e);
         DispatcherUnhandledException += OnDispatcherUnhandledException;
         ApplyHandCursorToClickables();
+        Loc.Apply(new SettingsStore().Load().Language);
 
         _singleInstance = new SingleInstance();
         if (!_singleInstance.TryAcquire())
@@ -28,7 +29,7 @@ public partial class App : Application
         if (!IsWebView2RuntimeInstalled())
         {
             MessageBox.Show(
-                "No se encuentra el runtime de Microsoft Edge WebView2. Instálalo desde la web de Microsoft y vuelve a abrir SomeMail.",
+                Loc.Get("Error.WebViewMissing"),
                 "SomeMail", MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown();
             return;
@@ -45,6 +46,11 @@ public partial class App : Application
         if (PackageInfo.IsPackaged)
         {
             TryRemoveLegacyRunEntry();
+        }
+        else
+        {
+            // En segundo plano: puede copiar el exe entero y no debe retrasar la ventana
+            Task.Run(TryRefreshRunEntry);
         }
 
         if (e.Args.Contains(StartupRegistration.MinimizedArgument) || PackageInfo.WasLaunchedByStartupTask())
@@ -85,6 +91,18 @@ public partial class App : Application
         catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or IOException)
         {
             Log.Error("Remove legacy Run entry", ex);
+        }
+    }
+
+    private static void TryRefreshRunEntry()
+    {
+        try
+        {
+            StartupRegistration.RefreshRunEntry();
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or IOException)
+        {
+            Log.Error("Refresh Run entry", ex);
         }
     }
 

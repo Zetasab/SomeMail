@@ -8,7 +8,7 @@ x86/
 [Aa]rm64/
 publish/
 artifacts/
-packaging/out/
+**/packaging/out/
 
 # Pruebas locales (propuestas de icono, experimentos)
 tests/
@@ -52,5 +52,6 @@ Thumbs.db
 Desktop.ini
 .DS_Store
 
-# Claude Code: ajustes locales de cada usuario
+# Claude Code: ajustes locales y contexto del proyecto (solo en local)
 .claude/settings.local.json
+CLAUDE.md

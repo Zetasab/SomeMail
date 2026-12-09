@@ -17,6 +17,7 @@ public partial class SettingsView : UserControl
     private readonly ObservableCollection<AccountItem> _accounts;
     private bool _isLoading = true;
     private bool _isUpdatingStartup = true;
+    private readonly List<Action> _relabelCombos = [];
 
     public SettingsView(AppSettings settings, ObservableCollection<AccountItem> accounts)
     {
@@ -27,24 +28,31 @@ public partial class SettingsView : UserControl
         accounts.CollectionChanged += OnAccountsChanged;
         UpdateNoAccountsText();
 
+        BindCombo(LanguageBox,
+            [("Settings.LanguageSystem", AppLanguage.System), ("=Español", AppLanguage.Spanish), ("=English", AppLanguage.English)],
+            settings.Language, value =>
+            {
+                settings.Language = value;
+                Loc.Apply(value);
+            });
         BindCombo(ThemeModeBox,
-            [("Según Windows", ThemePreference.System), ("Claro", ThemePreference.Light), ("Oscuro", ThemePreference.Dark)],
+            [("Settings.ModeSystem", ThemePreference.System), ("Settings.ModeLight", ThemePreference.Light), ("Settings.ModeDark", ThemePreference.Dark)],
             settings.ThemeMode, value =>
             {
                 settings.ThemeMode = value;
                 BuildThemeCards();
             });
         BindCombo(CloseActionBox,
-            [("Minimizar a la bandeja", CloseAction.MinimizeToTray), ("Salir de la app", CloseAction.Exit)],
+            [("Settings.CloseToTray", CloseAction.MinimizeToTray), ("Settings.CloseExit", CloseAction.Exit)],
             settings.CloseAction, value => settings.CloseAction = value);
         BindCombo(SoundBox,
-            [("Sonido de Windows", NotificationSound.Default), ("Sin sonido", NotificationSound.Silent)],
+            [("Settings.SoundDefault", NotificationSound.Default), ("Settings.SoundSilent", NotificationSound.Silent)],
             settings.NotificationSound, value => settings.NotificationSound = value);
         BindCombo(LinksBox,
-            [("Navegador predeterminado", ExternalLinkTarget.DefaultBrowser), ("Ventana de la app", ExternalLinkTarget.InApp)],
+            [("Settings.LinksBrowser", ExternalLinkTarget.DefaultBrowser), ("Settings.LinksInApp", ExternalLinkTarget.InApp)],
             settings.ExternalLinks, value => settings.ExternalLinks = value);
         BindCombo(ReloadBox,
-            [("Nunca", 0), ("Cada 6 horas", 6), ("Cada 12 horas", 12), ("Cada 24 horas", 24)],
+            [("Settings.ReloadNever", 0), ("Settings.ReloadEvery", 6), ("Settings.ReloadEvery", 12), ("Settings.ReloadEvery", 24)],
             settings.AutoReloadHours, value => settings.AutoReloadHours = value);
 
         BindCheck(HotkeyBox, settings.GlobalHotkeyEnabled, value => settings.GlobalHotkeyEnabled = value);
@@ -56,6 +64,7 @@ public partial class SettingsView : UserControl
         Loaded += async (_, _) => await RefreshStartWithWindowsAsync();
 
         BuildThemeCards();
+        Loc.Changed += OnLanguageChanged;
         _isLoading = false;
     }
 
@@ -68,19 +77,37 @@ public partial class SettingsView : UserControl
     public void SetHotkeyAvailable(bool available) =>
         HotkeyWarning.Visibility = available ? Visibility.Collapsed : Visibility.Visible;
 
-    public void Detach() => _accounts.CollectionChanged -= OnAccountsChanged;
+    public void Detach()
+    {
+        _accounts.CollectionChanged -= OnAccountsChanged;
+        Loc.Changed -= OnLanguageChanged;
+    }
 
+    // Etiqueta: clave de Loc (con {0} = valor) o texto fijo si empieza por "="
     private void BindCombo<T>(ComboBox box, (string Label, T Value)[] options, T current, Action<T> apply)
     {
         foreach (var (label, value) in options)
         {
-            var item = new ComboBoxItem { Content = label, Tag = value };
+            var item = new ComboBoxItem { Content = ComboLabel(label, value), Tag = value };
             box.Items.Add(item);
             if (EqualityComparer<T>.Default.Equals(value, current))
             {
                 box.SelectedItem = item;
             }
         }
+
+        _relabelCombos.Add(() =>
+        {
+            for (var i = 0; i < options.Length; i++)
+            {
+                ((ComboBoxItem)box.Items[i]).Content = ComboLabel(options[i].Label, options[i].Value);
+            }
+
+            // El texto del elemento seleccionado se copia al cerrarse la lista: hay que volver a seleccionarlo
+            var selected = box.SelectedIndex;
+            box.SelectedIndex = -1;
+            box.SelectedIndex = selected;
+        });
 
         box.SelectionChanged += (_, _) =>
         {
@@ -92,6 +119,29 @@ public partial class SettingsView : UserControl
             apply(value);
             SettingsChanged?.Invoke(this, EventArgs.Empty);
         };
+    }
+
+    private static string ComboLabel<T>(string label, T value) =>
+        label.StartsWith('=') ? label[1..] : Loc.Format(label, value);
+
+    // Diferido porque el cambio llega desde el SelectionChanged del propio selector de idioma
+    private void OnLanguageChanged() => Dispatcher.BeginInvoke(RelabelForLanguage);
+
+    private void RelabelForLanguage()
+    {
+        _isLoading = true;
+        foreach (var relabel in _relabelCombos)
+        {
+            relabel();
+        }
+
+        BuildThemeCards();
+        if (CacheStatus.Visibility == Visibility.Visible)
+        {
+            CacheStatus.Text = Loc.Get(ClearCacheButton.IsEnabled ? "Settings.Cleared" : "Settings.Clearing");
+        }
+
+        _isLoading = false;
     }
 
     private void BindCheck(CheckBox box, bool current, Action<bool> apply)
@@ -133,6 +183,8 @@ public partial class SettingsView : UserControl
         }
 
         var actual = !enabled;
+        var failed = false;
+        StartWithWindowsBox.IsEnabled = false;
         try
         {
             actual = await StartupRegistration.SetEnabledAsync(enabled);
@@ -140,10 +192,13 @@ public partial class SettingsView : UserControl
         catch (Exception ex) when (ex is UnauthorizedAccessException or SecurityException or IOException or InvalidOperationException)
         {
             Log.Error("Set start with Windows", ex);
+            failed = true;
         }
 
+        StartWithWindowsBox.IsEnabled = true;
         ShowStartWithWindows(actual);
         // Si lo desactivaste en el Administrador de tareas, Windows no deja que la app lo reactive sola
+        StartupBlockedHint.SetResourceReference(TextBlock.TextProperty, failed ? "L.Settings.StartupFailed" : "L.Settings.StartupBlocked");
         StartupBlockedHint.Visibility = enabled && !actual ? Visibility.Visible : Visibility.Collapsed;
     }
 
@@ -166,7 +221,7 @@ public partial class SettingsView : UserControl
             var accent = theme.Accent ?? ThemeService.GetSystemAccentColor();
             var card = new RadioButton
             {
-                Content = theme.DisplayName,
+                Content = Loc.Get("Theme." + theme.Id),
                 Style = (Style)FindResource("ThemeCardStyle"),
                 Tag = new ThemePreview(
                     new SolidColorBrush(background),
@@ -205,9 +260,9 @@ public partial class SettingsView : UserControl
 
         ClearCacheButton.IsEnabled = false;
         CacheStatus.Visibility = Visibility.Visible;
-        CacheStatus.Text = "Borrando…";
+        CacheStatus.Text = Loc.Get("Settings.Clearing");
         await ClearCacheRequested();
-        CacheStatus.Text = "Caché borrada.";
+        CacheStatus.Text = Loc.Get("Settings.Cleared");
         ClearCacheButton.IsEnabled = true;
     }
 

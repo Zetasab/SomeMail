@@ -16,5 +16,13 @@ public static class AppPaths
 
     public static string IconsDir => Path.Combine(Root, "icons");
 
+    public static string AccountIconsDir => Path.Combine(IconsDir, "accounts");
+
+    // Copia fija del exe suelto para "Iniciar con Windows", como las apps que se instalan sin administrador
+    public static string InstallDir { get; } = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "SomeMail");
+
+    public static string InstalledExe => Path.Combine(InstallDir, "SomeMail.exe");
+
     public static string LogFile => Path.Combine(Root, "app.log");
 }
