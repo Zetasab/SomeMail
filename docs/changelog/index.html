@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="es" data-lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Novedades · SomeMail</title>
+  <meta name="description" content="Historial de versiones de SomeMail: qué ha cambiado en cada versión.">
+  <meta name="theme-color" content="#0b0d14">
+  <link rel="icon" type="image/png" href="../assets/icon.png">
+  <link rel="stylesheet" href="../styles.css">
+  <script>
+    (function () {
+      var saved = null;
+      try { saved = localStorage.getItem('somemail-lang'); } catch (e) {}
+      var lang = saved || ((navigator.language || 'es').toLowerCase().indexOf('es') === 0 ? 'es' : 'en');
+      document.documentElement.setAttribute('data-lang', lang);
+      document.documentElement.setAttribute('lang', lang);
+    })();
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main"><span class="es">Saltar al contenido</span><span class="en">Skip to content</span></a>
+
+  <header class="nav-wrap">
+    <nav class="nav" aria-label="Principal">
+      <a class="brand" href="../" aria-label="SomeMail">
+        <img src="../assets/icon.png" alt="" width="28" height="28">
+        <span>SomeMail</span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="../#features"><span class="es">Funciones</span><span class="en">Features</span></a></li>
+        <li><a href="../#ai"><span class="es">IA</span><span class="en">AI</span></a></li>
+        <li><a href="../#privacy"><span class="es">Privacidad</span><span class="en">Privacy</span></a></li>
+        <li><a href="./" aria-current="page"><span class="es">Novedades</span><span class="en">Changelog</span></a></li>
+      </ul>
+      <button class="lang-toggle" type="button" id="langToggle" aria-label="Cambiar idioma / Change language">
+        <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm-8.5 9h17M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3Z"/></svg>
+        <span class="es">EN</span><span class="en">ES</span>
+      </button>
+      <a class="btn btn-light btn-sm" href="../#download">
+        <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>
+        <span class="es">Descargar</span><span class="en">Download</span>
+      </a>
+    </nav>
+  </header>
+
+  <main id="main" class="changelog">
+    <section class="hero hero-sm">
+      <div class="hero-glow" aria-hidden="true"></div>
+      <p class="kicker reveal"><span class="es">Novedades</span><span class="en">Changelog</span></p>
+      <h1 class="reveal"><span class="es">Qué hay <em>de nuevo.</em></span><span class="en">What's <em>new.</em></span></h1>
+      <p class="lead reveal"><span class="es">Todos los cambios de SomeMail, versión a versión. Los binarios de cada una están en GitHub Releases.</span><span class="en">Every change to SomeMail, release by release. Each version's binaries are on GitHub Releases.</span></p>
+    </section>
+
+    <div class="timeline">
+      <article class="release reveal" id="v1.1.0.0">
+        <div class="release-meta">
+          <span class="ver">v1.1.0.0</span>
+          <time datetime="2026-12"><span class="es">Diciembre de 2026</span><span class="en">December 2026</span></time>
+          <span class="tag"><span class="es">Última</span><span class="en">Latest</span></span>
+        </div>
+        <div class="release-body card">
+          <h2 class="rel-h"><span class="es">Añadido</span><span class="en">Added</span></h2>
+          <ul class="changes added">
+            <li><span class="es"><b>Panel de IA</b> a la derecha del correo, con su propia conversación para cada cuenta. Se abre desde la franja de botones y se ensancha arrastrando su borde.</span><span class="en"><b>AI panel</b> to the right of your mail, with its own conversation for each account. Open it from the button strip and widen it by dragging its edge.</span></li>
+            <li><span class="es"><b>Nuevo correo con IA:</b> dile qué quieres contar y a quién, y te devuelve asunto y texto. Puedes pedirle cambios e insertarlo en el correo.</span><span class="en"><b>New email with AI:</b> tell it what you want to say and to whom, and you get a subject and body. Ask for changes and insert it into the email.</span></li>
+            <li><span class="es"><b>Contestar con IA:</b> con un correo abierto, escribe la idea y la IA prepara la respuesta; al insertarla se abre el «Responder» de la web.</span><span class="en"><b>Reply with AI:</b> with an email open, jot down the idea and AI drafts the reply; inserting it opens the website's own "Reply".</span></li>
+            <li><span class="es"><b>Explicar correo:</b> un chat sobre el correo abierto. En Gmail lee el hilo entero, también los mensajes plegados.</span><span class="en"><b>Explain email:</b> a chat about the open email. In Gmail it reads the whole thread, including collapsed messages.</span></li>
+            <li><span class="es"><b>Perfiles de tono</b> (Profesional, Amigable o los tuyos), cada uno con sus propias instrucciones.</span><span class="en"><b>Tone profiles</b> (Professional, Friendly or your own), each with its own instructions.</span></li>
+            <li><span class="es"><b>Firmas:</b> guarda varias y añade la que toque con un clic, al final del texto o encima del correo citado.</span><span class="en"><b>Signatures:</b> save several and add the right one in one click, at the end or above the quoted email.</span></li>
+            <li><span class="es"><b>Proveedores:</b> Claude (con clave de API o con tu cuenta de claude.ai), ChatGPT, Gemini, Grok y Groq. Nueva sección IA en Configuración, con «Probar conexión».</span><span class="en"><b>Providers:</b> Claude (with an API key or your claude.ai account), ChatGPT, Gemini, Grok and Groq. New AI section in Settings, with "Test connection".</span></li>
+            <li><span class="es"><b>Privacidad:</b> tus claves de API se guardan cifradas en tu PC. Si no configuras ninguna IA, no sale nada.</span><span class="en"><b>Privacy:</b> your API keys are stored encrypted on your PC. If you don't set up any AI, nothing leaves your computer.</span></li>
+          </ul>
+          <h2 class="rel-h"><span class="es">Corregido</span><span class="en">Fixed</span></h2>
+          <ul class="changes changed">
+            <li><span class="es">Cambiar el tema ya no devuelve arriba el scroll de Configuración.</span><span class="en">Changing the theme no longer scrolls Settings back to the top.</span></li>
+          </ul>
+          <a class="rel-link" href="https://github.com/Zetasab/SomeMail/releases/tag/v1.1.0.0"><span class="es">Descargar v1.1.0.0</span><span class="en">Download v1.1.0.0</span> →</a>
+        </div>
+      </article>
+
+      <article class="release reveal" id="v1.0.0.1">
+        <div class="release-meta">
+          <span class="ver">v1.0.0.1</span>
+          <time datetime="2026-12-09"><span class="es">9 de diciembre de 2026</span><span class="en">December 9, 2026</span></time>
+        </div>
+        <div class="release-body card">
+          <h2 class="rel-h"><span class="es">Añadido</span><span class="en">Added</span></h2>
+          <ul class="changes added">
+            <li><span class="es"><b>Interfaz en inglés.</b> La app está en español e inglés; por defecto sigue el idioma de Windows y se puede cambiar en Configuración.</span><span class="en"><b>English interface.</b> The app is available in English and Spanish; by default it follows the Windows language and you can change it in Settings.</span></li>
+            <li><span class="es"><b>Icono propio por cuenta:</b> edita una cuenta y elige cualquier imagen. Gmail u Outlook se muestra en un pequeño distintivo encima.</span><span class="en"><b>Custom icon per account:</b> edit an account and pick any image. Gmail or Outlook is shown as a small badge on it.</span></li>
+            <li><span class="es"><b>Poner una cuenta en reposo</b> para liberar memoria: botón «–» al pasar el ratón, o clic derecho › Poner en reposo. Las cuentas en reposo muestran una luna y no avisan hasta que las despiertas.</span><span class="en"><b>Put an account to sleep</b> to free memory: "–" button on hover, or right-click › Put to sleep. Sleeping accounts show a moon and don't notify until you wake them.</span></li>
+            <li><span class="es"><b>Se recuerdan el tamaño y la posición de la ventana</b> entre sesiones.</span><span class="en"><b>Window size and position are remembered</b> between sessions.</span></li>
+            <li><span class="es"><b>Barra lateral o pestañas arriba</b>, como en un navegador (Configuración › Aspecto). Las pestañas también tienen modo compacto, solo con iconos.</span><span class="en"><b>Sidebar or tabs on top</b>, like a browser (Settings › Appearance). Tabs also have a compact, icons-only mode.</span></li>
+          </ul>
+          <h2 class="rel-h"><span class="es">Cambiado</span><span class="en">Changed</span></h2>
+          <ul class="changes changed">
+            <li><span class="es">La ventana se trae al frente al abrir la app.</span><span class="en">The window comes to the front when you open the app.</span></li>
+            <li><span class="es"><b>Iniciar con Windows con el exe portable:</b> SomeMail se copia a <code>%LOCALAPPDATA%\Programs\SomeMail</code>, así que puedes mover o borrar el exe descargado. Al abrir un exe más nuevo la copia se actualiza, y al desactivar la opción se borra.</span><span class="en"><b>Start with Windows from the portable exe:</b> SomeMail copies itself to <code>%LOCALAPPDATA%\Programs\SomeMail</code>, so you can move or delete the downloaded exe. Opening a newer exe updates that copy, and turning the option off deletes it.</span></li>
+            <li><span class="es">Repositorio reorganizado: el código de la app en <code>SomeMail/</code> y la web en <code>docs/</code>. Los binarios se publican solo en GitHub Releases.</span><span class="en">Repository reorganized: app code in <code>SomeMail/</code> and the website in <code>docs/</code>. Binaries are published only in GitHub Releases.</span></li>
+          </ul>
+          <a class="rel-link" href="https://github.com/Zetasab/SomeMail/releases/tag/v1.0.0.1"><span class="es">Descargar v1.0.0.1</span><span class="en">Download v1.0.0.1</span> →</a>
+        </div>
+      </article>
+
+      <article class="release reveal" id="v1.0.0.0">
+        <div class="release-meta">
+          <span class="ver">v1.0.0.0</span>
+          <time datetime="2026-12-09"><span class="es">9 de diciembre de 2026</span><span class="en">December 9, 2026</span></time>
+        </div>
+        <div class="release-body card">
+          <h2 class="rel-h"><span class="es">Primera versión</span><span class="en">First release</span></h2>
+          <ul class="changes added">
+            <li><span class="es">Varias cuentas de Gmail y Outlook.com, cada una con su propia sesión, en una barra lateral plegable (Ctrl+1..9 para cambiar).</span><span class="en">Multiple Gmail and Outlook.com accounts, each with its own session, in a collapsible sidebar (Ctrl+1..9 to switch).</span></li>
+            <li><span class="es">Contador de no leídos por cuenta, en la barra de tareas, en el título de la ventana y en la bandeja del sistema.</span><span class="en">Unread counter per account, on the taskbar, in the window title and in the system tray.</span></li>
+            <li><span class="es">Notificaciones de correo nuevo, con opción de silenciar cada cuenta.</span><span class="en">New mail notifications, with the option to mute each account.</span></li>
+            <li><span class="es">Modo claro, oscuro o el del sistema, y varios temas de color.</span><span class="en">Light, dark or system mode, and several color themes.</span></li>
+            <li><span class="es">Iniciar con Windows, seguir en la bandeja al cerrar y atajo global Ctrl+Alt+M para mostrar u ocultar.</span><span class="en">Start with Windows, keep running in the tray when closed, and a global Ctrl+Alt+M shortcut to show or hide.</span></li>
+            <li><span class="es">Enlaces externos en el navegador predeterminado o en una ventana interna, y zoom por cuenta.</span><span class="en">External links in the default browser or in an internal window, and zoom per account.</span></li>
+            <li><span class="es">Recarga automática y limpieza de caché.</span><span class="en">Automatic reload and cache cleanup.</span></li>
+            <li><span class="es">Exe portable y paquete MSIX sin firmar.</span><span class="en">Portable exe and unsigned MSIX package.</span></li>
+          </ul>
+          <a class="rel-link" href="https://github.com/Zetasab/SomeMail/releases/tag/v1.0.0.0"><span class="es">Descargar v1.0.0.0</span><span class="en">Download v1.0.0.0</span> →</a>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-in">
+      <a class="brand" href="../"><img src="../assets/icon.png" alt="" width="24" height="24"><span>SomeMail</span></a>
+      <ul>
+        <li><a href="https://github.com/Zetasab/SomeMail">GitHub</a></li>
+        <li><a href="https://github.com/Zetasab/SomeMail/releases"><span class="es">Versiones</span><span class="en">Releases</span></a></li>
+        <li><a href="../changelog/"><span class="es">Novedades</span><span class="en">Changelog</span></a></li>
+        <li><a href="https://buymeacoffee.com/cesassabf" target="_blank" rel="noopener">Buy Me a Coffee</a></li>
+      </ul>
+      <p class="fine"><span class="es">SomeMail no está afiliado a Google ni a Microsoft. Gmail y Outlook son marcas de sus respectivos dueños.</span><span class="en">SomeMail is not affiliated with Google or Microsoft. Gmail and Outlook are trademarks of their respective owners.</span></p>
+      <ul class="legal-links">
+        <li><a href="../privacy/"><span class="es">Privacidad</span><span class="en">Privacy</span></a></li>
+        <li><a href="../cookies/">Cookies</a></li>
+        <li><a href="../legal/"><span class="es">Aviso legal y condiciones</span><span class="en">Legal notice and terms</span></a></li>
+      </ul>
+    </div>
+  </footer>
+
+  <script src="../script.js"></script>
+</body>
+</html>

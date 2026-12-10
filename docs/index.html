@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="es" data-lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SomeMail · Todo tu correo en una sola ventana</title>
+  <meta name="description" content="App gratuita para Windows que junta tus cuentas de Gmail y Outlook.com en una sola ventana, con IA opcional para redactar, contestar y explicar correos.">
+  <meta name="theme-color" content="#0b0d14">
+  <meta property="og:title" content="SomeMail">
+  <meta property="og:description" content="Todo tu correo en una sola ventana. Gmail y Outlook.com, juntos, en Windows.">
+  <meta property="og:image" content="assets/icon.png">
+  <link rel="icon" type="image/png" href="assets/icon.png">
+  <link rel="stylesheet" href="styles.css">
+  <script>
+    (function () {
+      var saved = null;
+      try { saved = localStorage.getItem('somemail-lang'); } catch (e) {}
+      var lang = saved || ((navigator.language || 'es').toLowerCase().indexOf('es') === 0 ? 'es' : 'en');
+      document.documentElement.setAttribute('data-lang', lang);
+      document.documentElement.setAttribute('lang', lang);
+    })();
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main"><span class="es">Saltar al contenido</span><span class="en">Skip to content</span></a>
+
+  <header class="nav-wrap">
+    <nav class="nav" aria-label="Principal">
+      <a class="brand" href="#top" aria-label="SomeMail">
+        <img src="assets/icon.png" alt="" width="28" height="28">
+        <span>SomeMail</span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="#features"><span class="es">Funciones</span><span class="en">Features</span></a></li>
+        <li><a href="#ai"><span class="es">IA</span><span class="en">AI</span></a></li>
+        <li><a href="#privacy"><span class="es">Privacidad</span><span class="en">Privacy</span></a></li>
+        <li><a href="#faq"><span class="es">Preguntas</span><span class="en">FAQ</span></a></li>
+        <li><a href="changelog/"><span class="es">Novedades</span><span class="en">Changelog</span></a></li>
+      </ul>
+      <button class="lang-toggle" type="button" id="langToggle" aria-label="Cambiar idioma / Change language">
+        <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm-8.5 9h17M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3Z"/></svg>
+        <span class="es">EN</span><span class="en">ES</span>
+      </button>
+      <a class="btn btn-light btn-sm" href="#download">
+        <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>
+        <span class="es">Descargar</span><span class="en">Download</span>
+      </a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <!-- HERO -->
+    <section class="hero" id="top">
+      <div class="hero-glow" aria-hidden="true"></div>
+      <p class="eyebrow reveal">
+        <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M3 5.5 10.5 4.4v7.1H3V5.5Zm8.5-1.2L21 3v8.5h-9.5V4.3ZM3 12.5h7.5v7.1L3 18.5v-6Zm8.5 0H21V21l-9.5-1.3v-7.2Z"/></svg>
+        <span class="es">Para Windows 10 y 11 · Gratis</span><span class="en">For Windows 10 and 11 · Free</span>
+      </p>
+      <h1 class="reveal">
+        <span class="es">Todo tu correo.<br><em>En una sola ventana.</em></span>
+        <span class="en">All your mail.<br><em>In one window.</em></span>
+      </h1>
+      <p class="lead reveal">
+        <span class="es">Gmail y Outlook.com juntos, cada cuenta con su sesión, avisos de correo nuevo y una IA opcional que te ayuda a escribir. Sin servidores propios y sin telemetría.</span>
+        <span class="en">Gmail and Outlook.com side by side, each account with its own session, new mail alerts and optional AI that helps you write. No servers of its own, no telemetry.</span>
+      </p>
+      <div class="cta reveal">
+        <a class="btn btn-primary" href="https://github.com/Zetasab/SomeMail/releases/latest/download/SomeMail.exe">
+          <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>
+          <span class="es">Descargar SomeMail.exe</span><span class="en">Download SomeMail.exe</span>
+        </a>
+        <a class="btn btn-ghost" href="https://github.com/Zetasab/SomeMail">
+          <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-3.2 19.5c.5.1.7-.2.7-.5v-1.7c-2.8.6-3.4-1.3-3.4-1.3-.4-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.4 1.1 2.9.8.1-.7.4-1.1.6-1.3-2.2-.3-4.6-1.1-4.6-5 0-1.1.4-2 1-2.7-.1-.3-.4-1.3.1-2.7 0 0 .8-.3 2.8 1a9.6 9.6 0 0 1 5 0c1.9-1.3 2.8-1 2.8-1 .5 1.4.2 2.4.1 2.7.6.7 1 1.6 1 2.7 0 3.9-2.3 4.7-4.6 5 .4.3.7.9.7 1.9V21c0 .3.2.6.7.5A10 10 0 0 0 12 2Z"/></svg>
+          <span class="es">Ver en GitHub</span><span class="en">View on GitHub</span>
+        </a>
+      </div>
+      <ul class="hero-meta reveal">
+        <li><span class="es">Exe portable, sin instalar</span><span class="en">Portable exe, no install</span></li>
+        <li><span class="es">Español e inglés</span><span class="en">English and Spanish</span></li>
+        <li>v1.1.0.0</li>
+      </ul>
+
+      <div class="layout-switch reveal" role="group" aria-label="Disposición de las cuentas / Account layout">
+        <button type="button" class="is-on" data-layout="side"><span class="es">Barra lateral</span><span class="en">Sidebar</span></button>
+        <button type="button" data-layout="tabs"><span class="es">Pestañas arriba</span><span class="en">Tabs on top</span></button>
+      </div>
+
+      <!-- Maqueta de la app -->
+      <div class="app reveal" id="appMock" data-layout="side" aria-label="Vista previa de SomeMail" role="img">
+        <div class="app-titlebar">
+          <span class="app-title"><img src="assets/icon.png" alt="" width="16" height="16"> SomeMail <b class="count">7</b></span>
+          <span class="win-ctrl" aria-hidden="true"><i></i><i></i><i></i></span>
+        </div>
+        <div class="app-body">
+          <aside class="app-accounts">
+            <div class="acc is-active">
+              <span class="acc-ico" style="--c1:#ff6b3d;--c2:#ff3d6e">C<em class="pv g">G</em></span>
+              <span class="acc-name"><span class="es">Personal</span><span class="en">Personal</span></span>
+              <b class="badge">4</b>
+            </div>
+            <div class="acc">
+              <span class="acc-ico" style="--c1:#3b82f6;--c2:#6366f1">W<em class="pv o">O</em></span>
+              <span class="acc-name"><span class="es">Trabajo</span><span class="en">Work</span></span>
+              <b class="badge">3</b>
+            </div>
+            <div class="acc">
+              <span class="acc-ico" style="--c1:#10b981;--c2:#0ea5e9">S<em class="pv g">G</em></span>
+              <span class="acc-name"><span class="es">Tienda</span><span class="en">Shop</span></span>
+            </div>
+            <div class="acc is-asleep">
+              <span class="acc-ico" style="--c1:#a855f7;--c2:#ec4899">N<em class="pv o">O</em><i class="moon" aria-hidden="true">☾</i></span>
+              <span class="acc-name"><span class="es">Boletines</span><span class="en">Newsletters</span></span>
+            </div>
+            <div class="acc-gear" aria-hidden="true">⚙</div>
+          </aside>
+          <div class="app-mail">
+            <div class="mail-head">
+              <div class="mail-subject"><span class="es">Presupuesto de la reforma</span><span class="en">Renovation quote</span></div>
+              <div class="mail-from"><span class="dot"></span><span><b>Laura Gómez</b> · <span class="es">hoy, 10:24</span><span class="en">today, 10:24</span></span></div>
+            </div>
+            <div class="mail-text">
+              <p><span class="es">Hola, te paso el presupuesto actualizado con los cambios de la cocina. ¿Podríamos empezar el lunes 14? Necesito confirmación antes del viernes.</span><span class="en">Hi, here is the updated quote with the kitchen changes. Could we start on Monday the 14th? I need confirmation before Friday.</span></p>
+              <span class="sk" style="width:92%"></span><span class="sk" style="width:84%"></span><span class="sk" style="width:60%"></span>
+              <div class="attach"><span>📎</span> <span class="es">presupuesto-v2.pdf</span><span class="en">quote-v2.pdf</span></div>
+            </div>
+          </div>
+          <div class="app-strip" aria-hidden="true">
+            <span class="strip-btn">✎</span>
+            <span class="strip-btn">↩</span>
+            <span class="strip-btn">?</span>
+          </div>
+          <div class="app-ai">
+            <div class="ai-tabs"><span class="is-on"><span class="es">Redactar</span><span class="en">Compose</span></span><span><span class="es">Explicar</span><span class="en">Explain</span></span></div>
+            <div class="ai-profile"><span class="es">Perfil</span><span class="en">Profile</span> <b><span class="es">Profesional</span><span class="en">Professional</span> ▾</b></div>
+            <div class="bubble me"><span class="es">Dile que sí al lunes 14 y que le confirmo la hora mañana</span><span class="en">Tell her Monday the 14th works and I'll confirm the time tomorrow</span></div>
+            <div class="bubble ai"><span class="es">Hola, Laura: gracias por el presupuesto. El lunes 14 nos va bien para empezar; mañana te confirmo la hora. Un saludo.</span><span class="en">Hi Laura, thanks for the quote. Monday the 14th works for us; I'll confirm the time tomorrow. Best regards.</span><span class="typing" aria-hidden="true"></span></div>
+            <div class="ai-insert"><span class="es">Insertar en el correo</span><span class="en">Insert into the email</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PROVEEDORES -->
+    <section class="logos" aria-label="Compatible con">
+      <p><span class="es">Funciona con</span><span class="en">Works with</span></p>
+      <ul>
+        <li>Gmail</li><li>Outlook.com</li><li class="sep" aria-hidden="true"></li>
+        <li>Claude</li><li>ChatGPT</li><li>Gemini</li><li>Grok</li><li>Groq</li>
+      </ul>
+    </section>
+
+    <!-- FUNCIONES -->
+    <section class="section" id="features">
+      <div class="section-head reveal">
+        <p class="kicker"><span class="es">Funciones</span><span class="en">Features</span></p>
+        <h2><span class="es">Todo a la vista. <em>Nada de pestañas perdidas.</em></span><span class="en">Everything in sight. <em>No more lost tabs.</em></span></h2>
+        <p class="sub"><span class="es">Cada cuenta es una sesión de navegador independiente, con la web oficial de siempre. SomeMail solo la pone en su sitio.</span><span class="en">Each account is an independent browser session running the official website you already know. SomeMail just puts it in its place.</span></p>
+      </div>
+
+      <div class="bento">
+        <article class="card span-2 reveal">
+          <div class="card-art art-accounts" aria-hidden="true">
+            <span style="--c1:#ff6b3d;--c2:#ff3d6e">C<b>4</b></span>
+            <span style="--c1:#3b82f6;--c2:#6366f1">W<b>3</b></span>
+            <span style="--c1:#10b981;--c2:#0ea5e9">S</span>
+            <span style="--c1:#f59e0b;--c2:#ef4444">F<b>1</b></span>
+          </div>
+          <h3><span class="es">Varias cuentas, una ventana</span><span class="en">Many accounts, one window</span></h3>
+          <p><span class="es">Gmail y Outlook.com, tantas cuentas como quieras, cada una con su propia sesión. Cambia entre ellas con Ctrl+1…9.</span><span class="en">Gmail and Outlook.com, as many accounts as you like, each with its own session. Switch with Ctrl+1…9.</span></p>
+        </article>
+
+        <article class="card reveal">
+          <div class="card-art art-moon" aria-hidden="true"><span>☾</span><small>RAM ↓</small></div>
+          <h3><span class="es">Cuentas en reposo</span><span class="en">Sleeping accounts</span></h3>
+          <p><span class="es">Duerme las cuentas que no usas para liberar RAM. Pasa el ratón y pulsa «–»; despiértalas cuando quieras.</span><span class="en">Put accounts you don't use to sleep and free RAM. Hover and press "–"; wake them whenever you want.</span></p>
+        </article>
+
+        <article class="card reveal">
+          <div class="card-art art-icon" aria-hidden="true"><span class="custom">🐙<em>G</em></span></div>
+          <h3><span class="es">Un icono para cada cuenta</span><span class="en">An icon for each account</span></h3>
+          <p><span class="es">Elige cualquier imagen. Gmail u Outlook se queda en un pequeño distintivo para no perderte.</span><span class="en">Pick any image. Gmail or Outlook stays as a small badge so you never mix them up.</span></p>
+        </article>
+
+        <article class="card reveal">
+          <div class="card-art art-layout" aria-hidden="true">
+            <span class="l-side"><i></i><i></i><i></i></span>
+            <span class="l-tabs"><i></i><i></i><i></i></span>
+          </div>
+          <h3><span class="es">Barra lateral o pestañas</span><span class="en">Sidebar or tabs</span></h3>
+          <p><span class="es">Las cuentas a la izquierda o arriba, como en un navegador. Las dos tienen modo compacto con solo iconos.</span><span class="en">Accounts on the left or on top, like a browser. Both have a compact, icons-only mode.</span></p>
+        </article>
+
+        <article class="card reveal">
+          <div class="card-art art-bell" aria-hidden="true"><span>🔔</span><b>3</b></div>
+          <h3><span class="es">Avisos de correo nuevo</span><span class="en">New mail alerts</span></h3>
+          <p><span class="es">Contador de no leídos por cuenta, en la barra de tareas, en el título y en la bandeja. Silencia la que quieras.</span><span class="en">Unread count per account, on the taskbar, in the title and in the tray. Mute any account.</span></p>
+        </article>
+
+        <article class="card span-3 reveal">
+          <ul class="mini-list">
+            <li><b>ES / EN</b><span><span class="es">Interfaz en español e inglés; por defecto, la de tu Windows.</span><span class="en">English and Spanish interface; your Windows language by default.</span></span></li>
+            <li><b>⤢</b><span><span class="es">Recuerda el tamaño y la posición de la ventana.</span><span class="en">Remembers the window size and position.</span></span></li>
+            <li><b>⏻</b><span><span class="es">Se inicia con Windows, minimizada en la bandeja.</span><span class="en">Starts with Windows, minimized to the tray.</span></span></li>
+            <li><b>⌨</b><span><span class="es">Ctrl+Alt+M la muestra u oculta desde cualquier sitio.</span><span class="en">Ctrl+Alt+M shows or hides it from anywhere.</span></span></li>
+            <li><b>☀</b><span><span class="es">Modo claro, oscuro o el del sistema, con varios temas de color.</span><span class="en">Light, dark or system mode, with several color themes.</span></span></li>
+            <li><b>⇱</b><span><span class="es">Enlaces externos en tu navegador o en una ventana interna.</span><span class="en">External links in your browser or in an internal window.</span></span></li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <!-- IA -->
+    <section class="section section-ai" id="ai">
+      <div class="section-head reveal">
+        <p class="kicker kicker-ai"><span class="es">IA opcional</span><span class="en">Optional AI</span></p>
+        <h2><span class="es">La IA redacta. <em>Tú decides qué se envía.</em></span><span class="en">AI drafts. <em>You decide what gets sent.</em></span></h2>
+        <p class="sub"><span class="es">Un panel a la derecha del correo, con su propia conversación para cada cuenta. Nunca envía nada sola: tú repasas el texto y lo insertas.</span><span class="en">A panel to the right of your mail, with its own conversation for each account. It never sends anything by itself: you review the text and insert it.</span></p>
+      </div>
+
+      <div class="ai-grid">
+        <article class="card card-ai reveal">
+          <span class="ai-ico">✎</span>
+          <h3><span class="es">Redactar</span><span class="en">Compose</span></h3>
+          <p><span class="es">Dile qué quieres contar y a quién. Te devuelve asunto y texto, y puedes pedirle cambios hasta que te guste.</span><span class="en">Tell it what you want to say and to whom. You get a subject and body, and you can ask for changes until you like it.</span></p>
+        </article>
+        <article class="card card-ai reveal">
+          <span class="ai-ico">↩</span>
+          <h3><span class="es">Contestar con IA</span><span class="en">Reply with AI</span></h3>
+          <p><span class="es">Con un correo abierto, escribe la idea y la IA prepara la respuesta. Al insertarla se abre el «Responder» de la web.</span><span class="en">With an email open, jot down the idea and AI drafts the reply. Inserting it opens the website's own "Reply".</span></p>
+        </article>
+        <article class="card card-ai reveal">
+          <span class="ai-ico">?</span>
+          <h3><span class="es">Explicar correo</span><span class="en">Explain email</span></h3>
+          <p><span class="es">Un chat sobre el correo abierto: resúmenes, plazos, qué te piden. En Gmail lee el hilo entero, no solo lo que ves.</span><span class="en">A chat about the open email: summaries, deadlines, what they're asking for. In Gmail it reads the whole thread, not just what's on screen.</span></p>
+        </article>
+        <article class="card card-ai reveal">
+          <span class="ai-ico">♪</span>
+          <h3><span class="es">Perfiles de tono</span><span class="en">Tone profiles</span></h3>
+          <p><span class="es">Profesional, amigable o los que crees tú, cada uno con sus propias instrucciones. Eliges uno al escribir.</span><span class="en">Professional, friendly or your own, each with its own instructions. Pick one as you write.</span></p>
+        </article>
+        <article class="card card-ai reveal">
+          <span class="ai-ico">✍</span>
+          <h3><span class="es">Firmas</span><span class="en">Signatures</span></h3>
+          <p><span class="es">Guarda varias firmas y añade la que toque con un clic, al final del texto o encima del correo citado.</span><span class="en">Save several signatures and add the right one in one click, at the end or above the quoted email.</span></p>
+        </article>
+        <article class="card card-ai card-providers reveal">
+          <h3><span class="es">Tu proveedor, tu clave</span><span class="en">Your provider, your key</span></h3>
+          <ul class="providers">
+            <li><b>Claude</b><span><span class="es">API o tu cuenta de claude.ai</span><span class="en">API or your claude.ai account</span></span></li>
+            <li><b>ChatGPT</b><span>OpenAI API</span></li>
+            <li><b>Gemini</b><span>Google AI API</span></li>
+            <li><b>Grok</b><span>xAI API</span></li>
+            <li><b>Groq</b><span>Groq API</span></li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <!-- PRIVACIDAD -->
+    <section class="section" id="privacy">
+      <div class="section-head reveal">
+        <p class="kicker"><span class="es">Privacidad</span><span class="en">Privacy</span></p>
+        <h2><span class="es">Tu correo se queda <em>en tu PC.</em></span><span class="en">Your mail stays <em>on your PC.</em></span></h2>
+      </div>
+
+      <div class="privacy-grid">
+        <article class="card reveal">
+          <span class="p-ico">⌂</span>
+          <h3><span class="es">Sin servidores propios</span><span class="en">No servers of its own</span></h3>
+          <p><span class="es">Todo va por las webs oficiales de Google y Microsoft, con tu sesión. Sin OAuth y sin cuentas nuevas.</span><span class="en">Everything goes through Google's and Microsoft's official websites, with your session. No OAuth, no new accounts.</span></p>
+        </article>
+        <article class="card reveal">
+          <span class="p-ico">⊘</span>
+          <h3><span class="es">Sin telemetría</span><span class="en">No telemetry</span></h3>
+          <p><span class="es">Ni analíticas, ni anuncios, ni rastreo. Tus cuentas y ajustes están en una carpeta de tu equipo.</span><span class="en">No analytics, no ads, no tracking. Your accounts and settings live in a folder on your computer.</span></p>
+        </article>
+        <article class="card reveal">
+          <span class="p-ico">🔒</span>
+          <h3><span class="es">Claves cifradas</span><span class="en">Encrypted keys</span></h3>
+          <p><span class="es">Tus claves de API se guardan cifradas con Windows, solo para tu usuario.</span><span class="en">Your API keys are stored encrypted by Windows, for your user only.</span></p>
+        </article>
+      </div>
+
+      <div class="notice reveal">
+        <h3><span class="es">Sobre la IA</span><span class="en">About AI</span></h3>
+        <p class="es">SomeMail no envía tus correos a ningún sitio por su cuenta. Solo cuando usas una función de IA (redactar, contestar o explicar un correo), el texto que escribes y el correo en cuestión se mandan al proveedor que hayas elegido (Claude, ChatGPT, Gemini, Grok o Groq), que lo recibe y lo procesa según su propia política de privacidad. Tus claves de API se guardan cifradas en tu PC. Si no configuras ninguna IA, no sale nada.</p>
+        <p class="en">SomeMail doesn't send your emails anywhere on its own. Only when you use an AI feature (composing, replying to or explaining an email), the text you write and the email in question are sent to the provider you chose (Claude, ChatGPT, Gemini, Grok or Groq), which receives and processes it under its own privacy policy. Your API keys are stored encrypted on your PC. If you don't set up any AI, nothing leaves your computer.</p>
+        <a class="rel-link" href="privacy/"><span class="es">Leer la política de privacidad</span><span class="en">Read the privacy policy</span> →</a>
+      </div>
+    </section>
+
+    <!-- DESCARGA -->
+    <section class="section" id="download">
+      <div class="section-head reveal">
+        <p class="kicker"><span class="es">Descarga</span><span class="en">Download</span></p>
+        <h2><span class="es">Consigue <em>SomeMail.</em></span><span class="en">Get <em>SomeMail.</em></span></h2>
+        <p class="sub"><span class="es">Gratis. Elige una de las dos opciones; las dos llevan todo lo necesario, no hace falta instalar .NET.</span><span class="en">Free. Pick one of the two options; both include everything they need, no .NET install required.</span></p>
+      </div>
+
+      <div class="dl-grid">
+        <article class="card dl-card dl-main reveal">
+          <span class="tag"><span class="es">Recomendado</span><span class="en">Recommended</span></span>
+          <h3>SomeMail.exe</h3>
+          <p><span class="es">Exe portable, sin instalar nada. Si activas «Iniciar con Windows», se copia solo a tu carpeta de programas y puedes borrar el descargado.</span><span class="en">Portable exe, nothing to install. If you turn on "Start with Windows", it copies itself to your programs folder and you can delete the download.</span></p>
+          <p class="fine"><span class="es">La primera vez Windows puede mostrar SmartScreen: «Más información» › «Ejecutar de todas formas».</span><span class="en">Windows may show SmartScreen the first time: "More info" › "Run anyway".</span></p>
+          <a class="btn btn-primary" href="https://github.com/Zetasab/SomeMail/releases/latest/download/SomeMail.exe">
+            <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>
+            <span class="es">Descargar .exe</span><span class="en">Download .exe</span>
+          </a>
+        </article>
+        <article class="card dl-card reveal">
+          <span class="tag tag-muted"><span class="es">Para avanzados</span><span class="en">Advanced</span></span>
+          <h3><span class="es">Paquete MSIX</span><span class="en">MSIX package</span></h3>
+          <p><span class="es">Instalador <b>sin firmar</b>. Para instalarlo tienes que firmarlo con tu propio certificado; los pasos están en el readme de cada versión.</span><span class="en"><b>Unsigned</b> installer. To install it you must sign it with your own certificate; the steps are in each release's readme.</span></p>
+          <p class="fine"><span class="es">Requiere el Windows SDK para firmar.</span><span class="en">Requires the Windows SDK to sign.</span></p>
+          <a class="btn btn-ghost" href="https://github.com/Zetasab/SomeMail/releases/latest">
+            <span class="es">Ver la última versión</span><span class="en">See the latest release</span>
+          </a>
+        </article>
+      </div>
+
+      <p class="reqs reveal">
+        <span class="es">Requisitos: Windows 10 1809 o posterior, o Windows 11, de 64 bits, con Microsoft Edge WebView2 Runtime (ya viene con Windows 11). · <a href="changelog/">Novedades</a></span>
+        <span class="en">Requirements: Windows 10 1809 or later, or Windows 11, 64-bit, with the Microsoft Edge WebView2 Runtime (included in Windows 11). · <a href="changelog/">Changelog</a></span>
+      </p>
+    </section>
+
+    <!-- FAQ -->
+    <section class="section section-faq" id="faq">
+      <div class="section-head reveal">
+        <p class="kicker"><span class="es">Preguntas</span><span class="en">FAQ</span></p>
+        <h2><span class="es">Lo que <em>sueles preguntar.</em></span><span class="en">What people <em>usually ask.</em></span></h2>
+      </div>
+      <div class="faq">
+        <details class="reveal">
+          <summary><span class="es">¿Cuánto cuesta?</span><span class="en">How much does it cost?</span></summary>
+          <p><span class="es">Nada. SomeMail es gratis. Si usas la IA con una clave de API, eso lo pagas directamente a tu proveedor; con Claude también puedes usar tu cuenta de claude.ai.</span><span class="en">Nothing. SomeMail is free. If you use AI with an API key, you pay your provider directly; with Claude you can also use your claude.ai account.</span></p>
+        </details>
+        <details class="reveal">
+          <summary><span class="es">¿Necesito la IA para usarla?</span><span class="en">Do I need AI to use it?</span></summary>
+          <p><span class="es">No. La IA es opcional y viene apagada. Sin configurarla, SomeMail es un cliente de correo web normal y no sale nada de tu equipo.</span><span class="en">No. AI is optional and off by default. Without it, SomeMail is a regular webmail client and nothing leaves your computer.</span></p>
+        </details>
+        <details class="reveal">
+          <summary><span class="es">¿Por qué Windows me avisa al abrirla?</span><span class="en">Why does Windows warn me when I open it?</span></summary>
+          <p><span class="es">Porque el exe no está firmado con un certificado comercial. Pulsa «Más información» y luego «Ejecutar de todas formas». El código está en GitHub para que lo revises o lo compiles tú.</span><span class="en">Because the exe isn't signed with a commercial certificate. Click "More info" and then "Run anyway". The code is on GitHub so you can review it or build it yourself.</span></p>
+        </details>
+        <details class="reveal">
+          <summary><span class="es">¿Google me dejará iniciar sesión?</span><span class="en">Will Google let me sign in?</span></summary>
+          <p><span class="es">Sí. SomeMail usa el motor de Microsoft Edge (WebView2) sin disfrazarse, así que inicias sesión como en tu navegador.</span><span class="en">Yes. SomeMail uses the Microsoft Edge engine (WebView2) without disguising itself, so you sign in just like in your browser.</span></p>
+        </details>
+        <details class="reveal">
+          <summary><span class="es">¿Dónde se guardan mis datos?</span><span class="en">Where is my data stored?</span></summary>
+          <p><span class="es">En <code>%LOCALAPPDATA%\MiCorreo</code>: las cuentas, los ajustes y las sesiones del navegador. Al eliminar una cuenta se borra también su sesión.</span><span class="en">In <code>%LOCALAPPDATA%\MiCorreo</code>: accounts, settings and browser sessions. Removing an account also deletes its session.</span></p>
+        </details>
+        <details class="reveal">
+          <summary><span class="es">¿Hay versión para Mac?</span><span class="en">Is there a Mac version?</span></summary>
+          <p><span class="es">De momento no: SomeMail es solo para Windows.</span><span class="en">Not yet: SomeMail is Windows only for now.</span></p>
+        </details>
+      </div>
+    </section>
+    <!-- APOYO -->
+    <section class="section" id="support">
+      <div class="support reveal">
+        <span class="support-cup" aria-hidden="true">☕</span>
+        <h2><span class="es">¿Te gusta <em>SomeMail?</em></span><span class="en">Enjoying <em>SomeMail?</em></span></h2>
+        <p class="sub"><span class="es">Es gratis y lo hace una sola persona en su tiempo libre. Si te ahorra tiempo, puedes invitarme a un café.</span><span class="en">It's free and made by one person in their spare time. If it saves you time, you can buy me a coffee.</span></p>
+        <a class="btn btn-coffee" href="https://buymeacoffee.com/cesassabf" target="_blank" rel="noopener">
+          <span aria-hidden="true">☕</span>
+          <span class="es">Invítame a un café</span><span class="en">Buy me a coffee</span>
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-in">
+      <a class="brand" href=""><img src="assets/icon.png" alt="" width="24" height="24"><span>SomeMail</span></a>
+      <ul>
+        <li><a href="https://github.com/Zetasab/SomeMail">GitHub</a></li>
+        <li><a href="https://github.com/Zetasab/SomeMail/releases"><span class="es">Versiones</span><span class="en">Releases</span></a></li>
+        <li><a href="changelog/"><span class="es">Novedades</span><span class="en">Changelog</span></a></li>
+        <li><a href="https://buymeacoffee.com/cesassabf" target="_blank" rel="noopener">Buy Me a Coffee</a></li>
+      </ul>
+      <p class="fine"><span class="es">SomeMail no está afiliado a Google ni a Microsoft. Gmail y Outlook son marcas de sus respectivos dueños.</span><span class="en">SomeMail is not affiliated with Google or Microsoft. Gmail and Outlook are trademarks of their respective owners.</span></p>
+      <ul class="legal-links">
+        <li><a href="privacy/"><span class="es">Privacidad</span><span class="en">Privacy</span></a></li>
+        <li><a href="cookies/">Cookies</a></li>
+        <li><a href="legal/"><span class="es">Aviso legal y condiciones</span><span class="en">Legal notice and terms</span></a></li>
+      </ul>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
