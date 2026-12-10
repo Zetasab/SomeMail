@@ -9,7 +9,7 @@
   IgnorableNamespaces="uap desktop desktop6 com rescap">
 
   <!-- Publisher debe coincidir exactamente con el sujeto del certificado que firma el paquete -->
-  <Identity Name="SomeMail" Publisher="CN=SomeMail Local" Version="1.0.0.0" ProcessorArchitecture="x64" />
+  <Identity Name="SomeMail" Publisher="CN=SomeMail Local" Version="1.1.0.0" ProcessorArchitecture="x64" />
 
   <Properties>
     <DisplayName>SomeMail</DisplayName>

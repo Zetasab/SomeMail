@@ -1,8 +1,8 @@
 ﻿# Compila SomeMail y genera un paquete MSIX firmado en packaging\out.
 # Uso (desde Windows Terminal, no desde Claude):
-#   powershell -ExecutionPolicy Bypass -File packaging\Build-Msix.ps1 [-Version 1.0.0.0] [-NoSign]
+#   powershell -ExecutionPolicy Bypass -File SomeMail\packaging\Build-Msix.ps1 [-Version 1.1.0.0] [-NoSign]
 param(
-    [string]$Version = '1.0.0.0',
+    [string]$Version = '1.1.0.0',
     [switch]$NoSign
 )
 
@@ -32,7 +32,7 @@ if (Test-Path $outDir) { Remove-Item $outDir -Recurse -Force }
 New-Item -ItemType Directory $layoutDir | Out-Null
 
 Write-Host '2/5 Publicando la app (self-contained: no necesita .NET instalado)' -ForegroundColor Cyan
-$fileVersion = ([version]$Version).ToString(3)
+$fileVersion = $Version
 Invoke-Tool 'dotnet' @('publish', (Join-Path $root 'SomeMail.csproj'), '-c', 'Release', '-r', 'win-x64',
     '--self-contained', 'true', "-p:Version=$fileVersion", '-o', $layoutDir, '-nologo')
 

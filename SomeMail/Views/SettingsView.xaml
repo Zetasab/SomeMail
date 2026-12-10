@@ -86,222 +86,570 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <Style x:Key="PageTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="22" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="2,0,0,16" />
+        </Style>
+
+        <!-- Botón del menú de secciones: resaltado y con una marca de acento cuando está elegido -->
+        <Style x:Key="NavItemStyle" TargetType="RadioButton">
+            <Setter Property="GroupName" Value="SettingsNav" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Margin" Value="0,0,0,2" />
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Grid>
+                            <Border x:Name="Bg" CornerRadius="6" Background="Transparent" />
+                            <Border x:Name="Marker" Width="3" Height="16" CornerRadius="1.5" HorizontalAlignment="Left"
+                                    Background="{DynamicResource AccentFillColorDefaultBrush}" Opacity="0" />
+                            <ContentPresenter Margin="12,9" VerticalAlignment="Center" />
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bg" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Bg" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+                                <Setter TargetName="Marker" Property="Opacity" Value="1" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </UserControl.Resources>
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel MaxWidth="680" Margin="32,24,32,40">
-            <TextBlock Text="{DynamicResource L.Settings.Title}" FontSize="26" FontWeight="SemiBold" />
+    <!-- Menú de secciones a la izquierda y la página elegida a la derecha -->
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="210" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
 
-            <!-- Aspecto -->
-            <TextBlock Text="{DynamicResource L.Settings.Appearance}" Style="{StaticResource SectionTitle}" />
-            <Border Style="{StaticResource Row}">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel>
-                        <TextBlock Text="{DynamicResource L.Settings.Mode}" />
-                        <TextBlock Text="{DynamicResource L.Settings.ModeHint}"
-                                   Style="{StaticResource Hint}" />
+        <Border BorderThickness="0,0,1,0" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
+            <StackPanel Margin="12,24,12,12">
+                <TextBlock Text="{DynamicResource L.Settings.Title}" FontSize="22" FontWeight="SemiBold" Margin="10,0,0,16" />
+                <RadioButton x:Name="NavGeneral" Style="{StaticResource NavItemStyle}" Tag="PageGeneral" IsChecked="True" Checked="OnNavChecked">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE713;" FontFamily="{StaticResource IconFont}" FontSize="15" VerticalAlignment="Center" />
+                        <TextBlock Text="{DynamicResource L.Settings.General}" VerticalAlignment="Center" Margin="12,0,0,0" />
                     </StackPanel>
-                    <ComboBox x:Name="ThemeModeBox" MinWidth="170" Grid.Column="1" VerticalAlignment="Center" Margin="16,0,0,0" />
-                </Grid>
-            </Border>
-            <Border Style="{StaticResource Row}">
-                <StackPanel>
-                    <TextBlock Text="{DynamicResource L.Settings.Theme}" />
-                    <TextBlock Text="{DynamicResource L.Settings.ThemeHint}" Style="{StaticResource Hint}" />
-                    <UniformGrid x:Name="ThemeCards" Rows="1" Margin="0,12,-8,0" />
+                </RadioButton>
+                <RadioButton x:Name="NavAppearance" Style="{StaticResource NavItemStyle}" Tag="PageAppearance" Checked="OnNavChecked">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE790;" FontFamily="{StaticResource IconFont}" FontSize="15" VerticalAlignment="Center" />
+                        <TextBlock Text="{DynamicResource L.Settings.Appearance}" VerticalAlignment="Center" Margin="12,0,0,0" />
+                    </StackPanel>
+                </RadioButton>
+                <RadioButton x:Name="NavNotifications" Style="{StaticResource NavItemStyle}" Tag="PageNotifications" Checked="OnNavChecked">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xEA8F;" FontFamily="{StaticResource IconFont}" FontSize="15" VerticalAlignment="Center" />
+                        <TextBlock Text="{DynamicResource L.Settings.Notifications}" VerticalAlignment="Center" Margin="12,0,0,0" />
+                    </StackPanel>
+                </RadioButton>
+                <RadioButton x:Name="NavAi" Style="{StaticResource NavItemStyle}" Tag="PageAi" Checked="OnNavChecked">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE945;" FontFamily="{StaticResource IconFont}" FontSize="15" VerticalAlignment="Center" />
+                        <TextBlock Text="{DynamicResource L.Settings.Ai}" VerticalAlignment="Center" Margin="12,0,0,0" />
+                    </StackPanel>
+                </RadioButton>
+                <RadioButton x:Name="NavPerformance" Style="{StaticResource NavItemStyle}" Tag="PagePerformance" Checked="OnNavChecked">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE9D9;" FontFamily="{StaticResource IconFont}" FontSize="15" VerticalAlignment="Center" />
+                        <TextBlock Text="{DynamicResource L.Settings.Performance}" VerticalAlignment="Center" Margin="12,0,0,0" />
+                    </StackPanel>
+                </RadioButton>
+                <RadioButton x:Name="NavAbout" Style="{StaticResource NavItemStyle}" Tag="PageAbout" Checked="OnNavChecked">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE946;" FontFamily="{StaticResource IconFont}" FontSize="15" VerticalAlignment="Center" />
+                        <TextBlock Text="{DynamicResource L.Settings.About}" VerticalAlignment="Center" Margin="12,0,0,0" />
+                    </StackPanel>
+                </RadioButton>
+            </StackPanel>
+        </Border>
+
+        <ScrollViewer x:Name="Scroller" Grid.Column="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <Grid MaxWidth="680" Margin="32,24,32,40">
+                <StackPanel x:Name="PageGeneral">
+                    <!-- General -->
+                    <TextBlock Text="{DynamicResource L.Settings.General}" Style="{StaticResource PageTitle}" />
+                    <Border Style="{StaticResource Row}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource L.Settings.Language}" />
+                                <TextBlock Text="{DynamicResource L.Settings.LanguageHint}" Style="{StaticResource Hint}" />
+                            </StackPanel>
+                            <ComboBox x:Name="LanguageBox" MinWidth="170" Grid.Column="1" VerticalAlignment="Center" Margin="16,0,0,0" />
+                        </Grid>
+                    </Border>
+                    <Border Style="{StaticResource Row}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource L.Settings.StartWithWindows}" />
+                                <TextBlock Text="{DynamicResource L.Settings.StartWithWindowsHint}" Style="{StaticResource Hint}" />
+                                <TextBlock x:Name="StartupBlockedHint" Visibility="Collapsed" Style="{StaticResource Hint}"
+                                           Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                                           Text="{DynamicResource L.Settings.StartupBlocked}" />
+                            </StackPanel>
+                            <CheckBox x:Name="StartWithWindowsBox" Grid.Column="1" VerticalAlignment="Center" Margin="16,0,0,0" />
+                        </Grid>
+                    </Border>
+                    <Border x:Name="StartMenuShortcutRow" Style="{StaticResource Row}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource L.Settings.StartMenuShortcut}" />
+                                <TextBlock Text="{DynamicResource L.Settings.StartMenuShortcutHint}" Style="{StaticResource Hint}" />
+                            </StackPanel>
+                            <CheckBox x:Name="StartMenuShortcutBox" Grid.Column="1" VerticalAlignment="Center" Margin="16,0,0,0" />
+                        </Grid>
+                    </Border>
+                    <Border Style="{StaticResource Row}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource L.Settings.OnClose}" />
+                                <TextBlock Text="{DynamicResource L.Settings.OnCloseHint}" Style="{StaticResource Hint}" />
+                            </StackPanel>
+                            <ComboBox x:Name="CloseActionBox" MinWidth="170" Grid.Column="1" VerticalAlignment="Center" Margin="16,0,0,0" />
+                        </Grid>
+                    </Border>
+                    <Border Style="{StaticResource Row}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource L.Settings.Hotkey}" />
+                                <TextBlock Text="{DynamicResource L.Settings.HotkeyHint}" Style="{StaticResource Hint}" />
+                                <TextBlock x:Name="HotkeyWarning" Visibility="Collapsed" Style="{StaticResource Hint}"
+                                           Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                                           Text="{DynamicResource L.Settings.HotkeyTaken}" />
+                            </StackPanel>
+                            <CheckBox x:Name="HotkeyBox" Grid.Column="1" VerticalAlignment="Center" Margin="16,0,0,0" />
+                        </Grid>
+                    </Border>
+
+                    <!-- Navegación -->
+                    <TextBlock Text="{DynamicResource L.Settings.Navigation}" Style="{StaticResource SectionTitle}" />
+                    <Border Style="{StaticResource Row}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource L.Settings.ExternalLinks}" />
+                                <TextBlock Text="{DynamicResource L.Settings.ExternalLinksHint}" Style="{StaticResource Hint}" />
+                            </StackPanel>
+                            <ComboBox x:Name="LinksBox" MinWidth="170" Grid.Column="1" VerticalAlignment="Center" Margin="16,0,0,0" />
+                        </Grid>
+                    </Border>
+
                 </StackPanel>
-            </Border>
 
-            <!-- General -->
-            <TextBlock Text="{DynamicResource L.Settings.General}" Style="{StaticResource SectionTitle}" />
-            <Border Style="{StaticResource Row}">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel>
-                        <TextBlock Text="{DynamicResource L.Settings.Language}" />
-                        <TextBlock Text="{DynamicResource L.Settings.LanguageHint}" Style="{StaticResource Hint}" />
-                    </StackPanel>
-                    <ComboBox x:Name="LanguageBox" MinWidth="170" Grid.Column="1" VerticalAlignment="Center" Margin="16,0,0,0" />
-                </Grid>
-            </Border>
-            <Border Style="{StaticResource Row}">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel>
-                        <TextBlock Text="{DynamicResource L.Settings.StartWithWindows}" />
-                        <TextBlock Text="{DynamicResource L.Settings.StartWithWindowsHint}" Style="{StaticResource Hint}" />
-                        <TextBlock x:Name="StartupBlockedHint" Visibility="Collapsed" Style="{StaticResource Hint}"
-                                   Foreground="{DynamicResource SystemFillColorCriticalBrush}"
-                                   Text="{DynamicResource L.Settings.StartupBlocked}" />
-                    </StackPanel>
-                    <CheckBox x:Name="StartWithWindowsBox" Grid.Column="1" VerticalAlignment="Center" Margin="16,0,0,0" />
-                </Grid>
-            </Border>
-            <Border Style="{StaticResource Row}">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel>
-                        <TextBlock Text="{DynamicResource L.Settings.OnClose}" />
-                        <TextBlock Text="{DynamicResource L.Settings.OnCloseHint}" Style="{StaticResource Hint}" />
-                    </StackPanel>
-                    <ComboBox x:Name="CloseActionBox" MinWidth="170" Grid.Column="1" VerticalAlignment="Center" Margin="16,0,0,0" />
-                </Grid>
-            </Border>
-            <Border Style="{StaticResource Row}">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel>
-                        <TextBlock Text="{DynamicResource L.Settings.Hotkey}" />
-                        <TextBlock Text="{DynamicResource L.Settings.HotkeyHint}" Style="{StaticResource Hint}" />
-                        <TextBlock x:Name="HotkeyWarning" Visibility="Collapsed" Style="{StaticResource Hint}"
-                                   Foreground="{DynamicResource SystemFillColorCriticalBrush}"
-                                   Text="{DynamicResource L.Settings.HotkeyTaken}" />
-                    </StackPanel>
-                    <CheckBox x:Name="HotkeyBox" Grid.Column="1" VerticalAlignment="Center" Margin="16,0,0,0" />
-                </Grid>
-            </Border>
+                <StackPanel x:Name="PageAppearance" Visibility="Collapsed">
+                    <!-- Aspecto -->
+                    <TextBlock Text="{DynamicResource L.Settings.Appearance}" Style="{StaticResource PageTitle}" />
+                    <Border Style="{StaticResource Row}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource L.Settings.Mode}" />
+                                <TextBlock Text="{DynamicResource L.Settings.ModeHint}"
+                                           Style="{StaticResource Hint}" />
+                            </StackPanel>
+                            <ComboBox x:Name="ThemeModeBox" MinWidth="170" Grid.Column="1" VerticalAlignment="Center" Margin="16,0,0,0" />
+                        </Grid>
+                    </Border>
+                    <Border Style="{StaticResource Row}">
+                        <StackPanel>
+                            <TextBlock Text="{DynamicResource L.Settings.Theme}" />
+                            <TextBlock Text="{DynamicResource L.Settings.ThemeHint}" Style="{StaticResource Hint}" />
+                            <UniformGrid x:Name="ThemeCards" Rows="1" Margin="0,12,-8,0" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Row}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource L.Settings.AccountsLayout}" />
+                                <TextBlock Text="{DynamicResource L.Settings.AccountsLayoutHint}" Style="{StaticResource Hint}" />
+                            </StackPanel>
+                            <ComboBox x:Name="AccountsLayoutBox" MinWidth="170" Grid.Column="1" VerticalAlignment="Center" Margin="16,0,0,0" />
+                        </Grid>
+                    </Border>
 
-            <!-- Notificaciones -->
-            <TextBlock Text="{DynamicResource L.Settings.Notifications}" Style="{StaticResource SectionTitle}" />
-            <Border Style="{StaticResource Row}">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel>
-                        <TextBlock Text="{DynamicResource L.Settings.UnreadCount}" />
-                        <TextBlock Text="{DynamicResource L.Settings.UnreadCountHint}" Style="{StaticResource Hint}" />
-                    </StackPanel>
-                    <CheckBox x:Name="UnreadCountBox" Grid.Column="1" VerticalAlignment="Center" Margin="16,0,0,0" />
-                </Grid>
-            </Border>
-            <Border Style="{StaticResource Row}">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <TextBlock Text="{DynamicResource L.Settings.Sound}" VerticalAlignment="Center" />
-                    <ComboBox x:Name="SoundBox" MinWidth="170" Grid.Column="1" VerticalAlignment="Center" Margin="16,0,0,0" />
-                </Grid>
-            </Border>
-            <Border Style="{StaticResource Row}">
-                <StackPanel>
-                    <TextBlock Text="{DynamicResource L.Settings.PerAccount}" />
-                    <TextBlock Text="{DynamicResource L.Settings.PerAccountHint}" Style="{StaticResource Hint}" />
-                    <TextBlock x:Name="NoAccountsText" Text="{DynamicResource L.Settings.NoAccounts}" Margin="0,12,0,0"
-                               Style="{StaticResource Hint}" Visibility="Collapsed" />
-                    <ItemsControl x:Name="AccountsList" Margin="0,8,0,0">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <Grid Margin="0,6,0,0">
+                </StackPanel>
+
+                <StackPanel x:Name="PageNotifications" Visibility="Collapsed">
+                    <!-- Notificaciones -->
+                    <TextBlock Text="{DynamicResource L.Settings.Notifications}" Style="{StaticResource PageTitle}" />
+                    <Border Style="{StaticResource Row}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource L.Settings.UnreadCount}" />
+                                <TextBlock Text="{DynamicResource L.Settings.UnreadCountHint}" Style="{StaticResource Hint}" />
+                            </StackPanel>
+                            <CheckBox x:Name="UnreadCountBox" Grid.Column="1" VerticalAlignment="Center" Margin="16,0,0,0" />
+                        </Grid>
+                    </Border>
+                    <Border Style="{StaticResource Row}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{DynamicResource L.Settings.Sound}" VerticalAlignment="Center" />
+                            <ComboBox x:Name="SoundBox" MinWidth="170" Grid.Column="1" VerticalAlignment="Center" Margin="16,0,0,0" />
+                        </Grid>
+                    </Border>
+                    <Border Style="{StaticResource Row}">
+                        <StackPanel>
+                            <TextBlock Text="{DynamicResource L.Settings.PerAccount}" />
+                            <TextBlock Text="{DynamicResource L.Settings.PerAccountHint}" Style="{StaticResource Hint}" />
+                            <TextBlock x:Name="NoAccountsText" Text="{DynamicResource L.Settings.NoAccounts}" Margin="0,12,0,0"
+                                       Style="{StaticResource Hint}" Visibility="Collapsed" />
+                            <ItemsControl x:Name="AccountsList" Margin="0,8,0,0">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="0,6,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <Image Source="{Binding DisplayIcon}" Width="20" Height="20" VerticalAlignment="Center"
+                                                   RenderOptions.BitmapScalingMode="HighQuality" />
+                                            <TextBlock Grid.Column="1" Text="{Binding Name}" Margin="12,0" VerticalAlignment="Center"
+                                                       TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Grid.Column="2" Text="{Binding ZoomText}" VerticalAlignment="Center"
+                                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                            <Button Grid.Column="3" Content="{DynamicResource L.Account.ResetZoom}" Margin="10,0,20,0" Padding="10,4"
+                                                    Click="OnResetZoomClick" />
+                                            <CheckBox Grid.Column="4" Content="{DynamicResource L.Settings.Alerts}" VerticalAlignment="Center"
+                                                      IsChecked="{Binding NotificationsEnabled, Mode=TwoWay}" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                </StackPanel>
+
+                <StackPanel x:Name="PageAi" Visibility="Collapsed">
+                    <!-- IA -->
+                    <TextBlock Text="{DynamicResource L.Settings.Ai}" Style="{StaticResource PageTitle}" />
+                    <Border Style="{StaticResource Row}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource L.Settings.AiProvider}" />
+                                <TextBlock Text="{DynamicResource L.Settings.AiProviderHint}" Style="{StaticResource Hint}" />
+                            </StackPanel>
+                            <ComboBox x:Name="AiProviderBox" MinWidth="170" Grid.Column="1" VerticalAlignment="Center" Margin="16,0,0,0" />
+                        </Grid>
+                    </Border>
+                    <StackPanel x:Name="AiDetails">
+                        <Border x:Name="AiClaudeModeRow" Style="{StaticResource Row}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="{DynamicResource L.Settings.AiClaudeMode}" />
+                                    <TextBlock Text="{DynamicResource L.Settings.AiClaudeModeHint}" Style="{StaticResource Hint}" />
+                                </StackPanel>
+                                <ComboBox x:Name="AiClaudeModeBox" MinWidth="170" Grid.Column="1" VerticalAlignment="Center" Margin="16,0,0,0" />
+                            </Grid>
+                        </Border>
+                        <Border x:Name="AiWebDetails" Style="{StaticResource Row}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="{DynamicResource L.Settings.AiClaudeWebTitle}" />
+                                    <TextBlock Text="{DynamicResource L.Settings.AiClaudeWebHint}" Style="{StaticResource Hint}" />
+                                </StackPanel>
+                                <Button Grid.Column="1" Content="{DynamicResource L.Settings.AiClaudeWebOpen}"
+                                        VerticalAlignment="Center" Margin="16,0,0,0" Padding="14,6"
+                                        Click="OnOpenClaudeWebClick" />
+                            </Grid>
+                        </Border>
+                        <StackPanel x:Name="AiApiDetails">
+                        <Border Style="{StaticResource Row}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="{DynamicResource L.Settings.AiKey}" />
+                                    <TextBlock x:Name="AiKeyStatus" Style="{StaticResource Hint}" />
+                                    <TextBlock Style="{StaticResource Hint}">
+                                        <Hyperlink x:Name="AiKeyLink" RequestNavigate="OnAiKeyLinkNavigate">
+                                            <Run Text="{DynamicResource L.Settings.AiGetKey}" />
+                                        </Hyperlink>
+                                    </TextBlock>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
+                                    <PasswordBox x:Name="AiKeyBox" Width="220" VerticalAlignment="Center" />
+                                    <Button Content="{DynamicResource L.Settings.AiSave}" Margin="8,0,0,0" Padding="14,6"
+                                            Click="OnAiSaveKeyClick" />
+                                    <Button x:Name="AiRemoveKeyButton" Content="{DynamicResource L.Settings.AiRemove}"
+                                            Margin="4,0,0,0" Padding="14,6"
+                                            Click="OnAiRemoveKeyClick" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                        <Border Style="{StaticResource Row}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="{DynamicResource L.Settings.AiModel}" />
+                                    <TextBlock x:Name="AiModelHint" Style="{StaticResource Hint}" />
+                                </StackPanel>
+                                <TextBox x:Name="AiModelBox" Grid.Column="1" Width="220" VerticalAlignment="Center" Margin="16,0,0,0"
+                                         LostFocus="OnAiModelLostFocus" />
+                            </Grid>
+                        </Border>
+                        <Border Style="{StaticResource Row}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="{DynamicResource L.Settings.AiTest}" />
+                                    <TextBlock Text="{DynamicResource L.Settings.AiTestHint}" Style="{StaticResource Hint}" />
+                                    <TextBlock x:Name="AiTestStatus" Style="{StaticResource Hint}" Visibility="Collapsed" />
+                                </StackPanel>
+                                <Button x:Name="AiTestButton" Grid.Column="1" Content="{DynamicResource L.Settings.AiTest}"
+                                        VerticalAlignment="Center" Margin="16,0,0,0" Padding="14,6"
+                                        Click="OnAiTestClick" />
+                            </Grid>
+                        </Border>
+                        </StackPanel>
+                        <Border Style="{StaticResource Row}">
+                            <StackPanel>
+                                <Grid>
                                     <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" />
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
-                                    <Image Source="{Binding DisplayIcon}" Width="20" Height="20" VerticalAlignment="Center"
-                                           RenderOptions.BitmapScalingMode="HighQuality" />
-                                    <TextBlock Grid.Column="1" Text="{Binding Name}" Margin="12,0" VerticalAlignment="Center"
-                                               TextTrimming="CharacterEllipsis" />
-                                    <TextBlock Grid.Column="2" Text="{Binding ZoomText}" VerticalAlignment="Center"
-                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                                    <Button Grid.Column="3" Content="{DynamicResource L.Account.ResetZoom}" Margin="10,0,20,0" Padding="10,4"
-                                            Click="OnResetZoomClick" />
-                                    <CheckBox Grid.Column="4" Content="{DynamicResource L.Settings.Alerts}" VerticalAlignment="Center"
-                                              IsChecked="{Binding NotificationsEnabled, Mode=TwoWay}" />
+                                    <StackPanel>
+                                        <TextBlock Text="{DynamicResource L.Profiles.Title}" />
+                                        <TextBlock Text="{DynamicResource L.Profiles.Hint}" Style="{StaticResource Hint}" />
+                                    </StackPanel>
+                                    <Button Grid.Column="1" Content="{DynamicResource L.Profiles.Add}"
+                                            VerticalAlignment="Center" Margin="16,0,0,0" Padding="14,6"
+                                            Click="OnAddProfileClick" />
                                 </Grid>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                                <StackPanel x:Name="AiProfilesList" Margin="0,10,0,0" />
+                            </StackPanel>
+                        </Border>
                 </StackPanel>
-            </Border>
 
-            <!-- Navegación -->
-            <TextBlock Text="{DynamicResource L.Settings.Navigation}" Style="{StaticResource SectionTitle}" />
-            <Border Style="{StaticResource Row}">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
+                <TextBlock Text="{DynamicResource L.Signatures.Title}" Style="{StaticResource SectionTitle}" />
+                <Border Style="{StaticResource Row}">
                     <StackPanel>
-                        <TextBlock Text="{DynamicResource L.Settings.ExternalLinks}" />
-                        <TextBlock Text="{DynamicResource L.Settings.ExternalLinksHint}" Style="{StaticResource Hint}" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource L.Signatures.Title}" />
+                                <TextBlock Text="{DynamicResource L.Signatures.Hint}" Style="{StaticResource Hint}" />
+                            </StackPanel>
+                            <Button Grid.Column="1" Content="{DynamicResource L.Signatures.Add}"
+                                    VerticalAlignment="Center" Margin="16,0,0,0" Padding="14,6"
+                                    Click="OnAddSignatureClick" />
+                        </Grid>
+                        <StackPanel x:Name="SignaturesList" Margin="0,10,0,0" />
                     </StackPanel>
-                    <ComboBox x:Name="LinksBox" MinWidth="170" Grid.Column="1" VerticalAlignment="Center" Margin="16,0,0,0" />
-                </Grid>
-            </Border>
+                </Border>
 
-            <!-- Rendimiento -->
-            <TextBlock Text="{DynamicResource L.Settings.Performance}" Style="{StaticResource SectionTitle}" />
-            <Border Style="{StaticResource Row}">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel>
-                        <TextBlock Text="{DynamicResource L.Settings.AutoReload}" />
-                        <TextBlock Text="{DynamicResource L.Settings.AutoReloadHint}"
-                                   Style="{StaticResource Hint}" />
-                    </StackPanel>
-                    <ComboBox x:Name="ReloadBox" MinWidth="170" Grid.Column="1" VerticalAlignment="Center" Margin="16,0,0,0" />
-                </Grid>
-            </Border>
-            <Border Style="{StaticResource Row}">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel>
-                        <TextBlock Text="{DynamicResource L.Settings.Suspend}" />
-                        <TextBlock Text="{DynamicResource L.Settings.SuspendHint}"
-                                   Style="{StaticResource Hint}" />
-                    </StackPanel>
-                    <CheckBox x:Name="SuspendBox" Grid.Column="1" VerticalAlignment="Center" Margin="16,0,0,0" />
-                </Grid>
-            </Border>
-            <Border Style="{StaticResource Row}">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel>
-                        <TextBlock Text="{DynamicResource L.Settings.Cache}" />
-                        <TextBlock Text="{DynamicResource L.Settings.CacheHint}"
-                                   Style="{StaticResource Hint}" />
-                        <TextBlock x:Name="CacheStatus" Style="{StaticResource Hint}" Visibility="Collapsed" />
-                    </StackPanel>
-                    <Button x:Name="ClearCacheButton" Grid.Column="1" Content="{DynamicResource L.Settings.ClearCache}"
-                            VerticalAlignment="Center" Margin="16,0,0,0" Padding="14,6"
-                            Click="OnClearCacheClick" />
-                </Grid>
-            </Border>
+                </StackPanel>
 
-            <TextBlock Margin="2,28,0,0" Style="{StaticResource Hint}"
-                       Text="{DynamicResource L.Settings.Privacy}" />
-        </StackPanel>
-    </ScrollViewer>
+                <StackPanel x:Name="PagePerformance" Visibility="Collapsed">
+                    <!-- Rendimiento -->
+                    <TextBlock Text="{DynamicResource L.Settings.Performance}" Style="{StaticResource PageTitle}" />
+                    <Border Style="{StaticResource Row}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource L.Settings.AutoReload}" />
+                                <TextBlock Text="{DynamicResource L.Settings.AutoReloadHint}"
+                                           Style="{StaticResource Hint}" />
+                            </StackPanel>
+                            <ComboBox x:Name="ReloadBox" MinWidth="170" Grid.Column="1" VerticalAlignment="Center" Margin="16,0,0,0" />
+                        </Grid>
+                    </Border>
+                    <Border Style="{StaticResource Row}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource L.Settings.Suspend}" />
+                                <TextBlock Text="{DynamicResource L.Settings.SuspendHint}"
+                                           Style="{StaticResource Hint}" />
+                            </StackPanel>
+                            <CheckBox x:Name="SuspendBox" Grid.Column="1" VerticalAlignment="Center" Margin="16,0,0,0" />
+                        </Grid>
+                    </Border>
+                    <Border Style="{StaticResource Row}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource L.Settings.Cache}" />
+                                <TextBlock Text="{DynamicResource L.Settings.CacheHint}"
+                                           Style="{StaticResource Hint}" />
+                                <TextBlock x:Name="CacheStatus" Style="{StaticResource Hint}" Visibility="Collapsed" />
+                            </StackPanel>
+                            <Button x:Name="ClearCacheButton" Grid.Column="1" Content="{DynamicResource L.Settings.ClearCache}"
+                                    VerticalAlignment="Center" Margin="16,0,0,0" Padding="14,6"
+                                    Click="OnClearCacheClick" />
+                        </Grid>
+                    </Border>
+
+                </StackPanel>
+
+                <StackPanel x:Name="PageAbout" Visibility="Collapsed">
+                    <!-- Acerca de -->
+                    <TextBlock Text="{DynamicResource L.Settings.About}" Style="{StaticResource PageTitle}" />
+                    <Border Style="{StaticResource Row}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Image Source="pack://application:,,,/Assets/AppIcon.png" Width="48" Height="48"
+                                   VerticalAlignment="Center" Margin="0,0,14,0" RenderOptions.BitmapScalingMode="HighQuality" />
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Text="SomeMail" FontSize="16" FontWeight="SemiBold" />
+                                <TextBlock x:Name="VersionText" Style="{StaticResource Hint}" />
+                                <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                                    <Ellipse x:Name="UpdateStatusDot" Width="8" Height="8" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                    <TextBlock x:Name="UpdateStatus" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
+                                <Button x:Name="UpdateDownloadButton" Content="{DynamicResource L.Settings.UpdateDownload}"
+                                        Style="{DynamicResource AccentButtonStyle}" Padding="14,6" Margin="0,0,8,0"
+                                        Visibility="Collapsed" Click="OnUpdateDownloadClick" />
+                                <Button x:Name="UpdateCheckButton" Content="{DynamicResource L.Settings.UpdateCheckNow}"
+                                        Padding="14,6" Click="OnUpdateCheckClick" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                    <Border Style="{StaticResource Row}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource L.Settings.AutoUpdateCheck}" />
+                                <TextBlock Text="{DynamicResource L.Settings.AutoUpdateCheckHint}" Style="{StaticResource Hint}" />
+                            </StackPanel>
+                            <CheckBox x:Name="UpdateCheckBox" Grid.Column="1" VerticalAlignment="Center" Margin="16,0,0,0" />
+                        </Grid>
+                    </Border>
+
+                    <Border Style="{StaticResource Row}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource L.Settings.PrivacyLegal}" />
+                                <TextBlock Text="{DynamicResource L.Settings.PrivacyLegalHint}" Style="{StaticResource Hint}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
+                                <Button Content="{DynamicResource L.Settings.PrivacyPolicy}" Padding="14,6" Margin="0,0,8,0"
+                                        Tag="https://zetasab.github.io/SomeMail/privacy/" Click="OnWebLinkClick" />
+                                <Button Content="{DynamicResource L.Settings.LegalNotice}" Padding="14,6" Margin="0,0,8,0"
+                                        Tag="https://zetasab.github.io/SomeMail/legal/" Click="OnWebLinkClick" />
+                                <Button Content="{DynamicResource L.Settings.Website}" Padding="14,6"
+                                        Tag="https://zetasab.github.io/SomeMail/" Click="OnWebLinkClick" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                    <Border Style="{StaticResource Row}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource L.Settings.Feedback}" />
+                                <TextBlock Text="{DynamicResource L.Settings.FeedbackHint}" Style="{StaticResource Hint}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
+                                <Button Content="{DynamicResource L.Settings.ReportProblem}" Padding="14,6" Margin="0,0,8,0"
+                                        Click="OnReportProblemClick" />
+                                <Button Content="{DynamicResource L.Settings.SuggestImprovement}" Padding="14,6"
+                                        Click="OnSuggestImprovementClick" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <TextBlock Margin="2,28,0,0" Style="{StaticResource Hint}"
+                               Text="{DynamicResource L.Settings.Privacy}" />
+                </StackPanel>
+
+            </Grid>
+        </ScrollViewer>
+    </Grid>
 </UserControl>

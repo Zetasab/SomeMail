@@ -9,6 +9,8 @@ public static class AppPaths
 
     public static string SettingsFile => Path.Combine(Root, "settings.json");
 
+    public static string AiKeysFile => Path.Combine(Root, "ai-keys.dat");
+
     public static string WebViewDataDir => Path.Combine(Root, "WebView2");
 
     // WebView2 guarda cada perfil en <UserDataFolder>\EBWebView\WV2Profile_<ProfileName>

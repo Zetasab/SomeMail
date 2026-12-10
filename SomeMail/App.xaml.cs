@@ -50,7 +50,13 @@ public partial class App : Application
         else
         {
             // En segundo plano: puede copiar el exe entero y no debe retrasar la ventana
-            Task.Run(TryRefreshRunEntry);
+            // Seguidos y no a la vez: los dos pueden copiar el exe a la misma ruta
+            var shortcut = new SettingsStore().Load().StartMenuShortcut;
+            Task.Run(() =>
+            {
+                TryRefreshRunEntry();
+                StartMenuShortcut.TrySync(shortcut);
+            });
         }
 
         if (e.Args.Contains(StartupRegistration.MinimizedArgument) || PackageInfo.WasLaunchedByStartupTask())

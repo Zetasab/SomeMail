@@ -27,6 +27,9 @@ public sealed class MailSession : IDisposable
     private static readonly TimeSpan NotificationGracePeriod = TimeSpan.FromSeconds(20);
 
     private readonly CoreWebView2Environment _environment;
+
+    // Peticiones de "leer el hilo entero" esperando su respuesta de la página, por id
+    private readonly Dictionary<string, TaskCompletionSource<MailContent?>> _threadRequests = [];
     private readonly DispatcherTimer _titleTimer;
     private int _pendingUnread;
     private DateTime _notifyAfterUtc = DateTime.MaxValue;
@@ -47,6 +50,13 @@ public sealed class MailSession : IDisposable
     public event EventHandler<double>? ZoomChanged;
 
     public event EventHandler? SleepStateChanged;
+
+    // La página avisa al abrir o cerrar un correo o un borrador: los botones de la franja de IA se activan según esto
+    public event EventHandler? PageStateChanged;
+
+    public bool IsMailOpen { get; private set; }
+
+    public bool IsComposing { get; private set; }
 
     public Account Account { get; }
 
@@ -89,6 +99,11 @@ public sealed class MailSession : IDisposable
             core.DocumentTitleChanged += OnDocumentTitleChanged;
             core.FaviconChanged += OnFaviconChanged;
             core.NewWindowRequested += (_, e) => PopupHost.HandleNewWindowRequested(_environment, Account.ProfileName, e);
+            // El canal de mensajes solo sirve para el botón "IA" y solo se aceptan los que vienen de la web del correo
+            core.Settings.IsWebMessageEnabled = true;
+            core.WebMessageReceived += OnWebMessageReceived;
+            await core.AddScriptToExecuteOnDocumentCreatedAsync(MailPageScript.Build(Account.Provider));
+
             core.Navigate(MailProviders.GetStartUri(Account.Provider).AbsoluteUri);
         }
         catch (Exception ex)
@@ -282,6 +297,172 @@ public sealed class MailSession : IDisposable
         Unread = _pendingUnread;
         var canNotify = Unread > previous && DateTime.UtcNow >= _notifyAfterUtc;
         UnreadChanged?.Invoke(this, new UnreadChangedEventArgs(previous, Unread, canNotify));
+    }
+
+    // El correo abierto con todo su hilo (en Gmail, con "Imprimir todo"); si no se puede, lo que se ve en la página.
+    // null si no hay ningún correo abierto o la página no responde
+    public async Task<MailContent?> ReadOpenMailAsync()
+    {
+        if (View.CoreWebView2 is not { } core)
+        {
+            return null;
+        }
+
+        var id = Guid.NewGuid().ToString("N");
+        var request = new TaskCompletionSource<MailContent?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _threadRequests[id] = request;
+        try
+        {
+            var started = System.Text.Json.JsonSerializer.Deserialize<string?>(await core.ExecuteScriptAsync(MailPageScript.BuildReadThread(id)));
+            if (started == "started")
+            {
+                var finished = await Task.WhenAny(request.Task, Task.Delay(TimeSpan.FromSeconds(10)));
+                if (finished == request.Task)
+                {
+                    return request.Task.Result;
+                }
+            }
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or System.Text.Json.JsonException)
+        {
+            Log.Error($"Read mail thread {Account.Id}", ex);
+        }
+        finally
+        {
+            _threadRequests.Remove(id);
+        }
+
+        return await ReadVisibleMailAsync(core);
+    }
+
+    private async Task<MailContent?> ReadVisibleMailAsync(CoreWebView2 core)
+    {
+        try
+        {
+            var raw = await core.ExecuteScriptAsync(MailPageScript.ReadMailScript);
+            var json = System.Text.Json.JsonSerializer.Deserialize<string?>(raw);
+            if (string.IsNullOrEmpty(json) || json == "null")
+            {
+                return null;
+            }
+
+            using var doc = System.Text.Json.JsonDocument.Parse(json);
+            return ParseMail(doc.RootElement);
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or System.Text.Json.JsonException)
+        {
+            Log.Error($"Read open mail {Account.Id}", ex);
+            return null;
+        }
+    }
+
+    public async Task<bool> InsertSignatureAsync(string signature)
+    {
+        if (View.CoreWebView2 is not { } core)
+        {
+            return false;
+        }
+
+        try
+        {
+            var raw = await core.ExecuteScriptAsync(MailPageScript.BuildInsertSignature(signature));
+            return System.Text.Json.JsonSerializer.Deserialize<string?>(raw) == "ok";
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or System.Text.Json.JsonException)
+        {
+            Log.Error($"Insert signature {Account.Id}", ex);
+            return false;
+        }
+    }
+
+    // reply: si no hay borrador abierto, pulsa "Responder" en vez de "Redactar"
+    public async Task<string> InsertDraftAsync(string subject, string body, bool reply = false)
+    {
+        if (View.CoreWebView2 is not { } core)
+        {
+            return "nocompose";
+        }
+
+        // Si no hay borrador abierto, el primer intento lo abre y los siguientes esperan a que aparezca
+        for (var attempt = 0; attempt < 5; attempt++)
+        {
+            try
+            {
+                var raw = await core.ExecuteScriptAsync(MailPageScript.BuildInsert(Account.Provider, subject, body, allowOpen: attempt == 0, openReply: reply));
+                var result = System.Text.Json.JsonSerializer.Deserialize<string?>(raw) ?? "nocompose";
+                if (result != "opening" && !(result == "nocompose" && attempt > 0))
+                {
+                    return result;
+                }
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or System.Text.Json.JsonException)
+            {
+                Log.Error($"Insert draft {Account.Id}", ex);
+                return "nocompose";
+            }
+
+            await Task.Delay(800);
+        }
+
+        return "nocompose";
+    }
+
+    private static MailContent? ParseMail(System.Text.Json.JsonElement mail)
+    {
+        if (mail.ValueKind != System.Text.Json.JsonValueKind.Object)
+        {
+            return null;
+        }
+
+        var subject = mail.TryGetProperty("subject", out var sj) && sj.ValueKind == System.Text.Json.JsonValueKind.String ? sj.GetString() ?? "" : "";
+        var text = mail.TryGetProperty("text", out var t) && t.ValueKind == System.Text.Json.JsonValueKind.String ? t.GetString() ?? "" : "";
+        return text.Trim().Length > 0 ? new MailContent(subject.Trim(), text.Trim()) : null;
+    }
+
+    private void OnWebMessageReceived(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
+    {
+        if (!MailPageScript.IsTrustedSource(Account.Provider, e.Source))
+        {
+            return;
+        }
+
+        try
+        {
+            using var doc = System.Text.Json.JsonDocument.Parse(e.TryGetWebMessageAsString());
+            var root = doc.RootElement;
+            var kind = root.TryGetProperty("kind", out var k) ? k.GetString() : null;
+            if (kind == MailPageScript.ThreadKind)
+            {
+                var id = root.TryGetProperty("id", out var idValue) && idValue.ValueKind == System.Text.Json.JsonValueKind.String ? idValue.GetString() : null;
+                if (id is not null && _threadRequests.TryGetValue(id, out var request))
+                {
+                    request.TrySetResult(root.TryGetProperty("mail", out var mail) ? ParseMail(mail) : null);
+                }
+            }
+            else if (kind == MailPageScript.MailStateKind)
+            {
+                var isOpen = root.TryGetProperty("open", out var open) && open.ValueKind == System.Text.Json.JsonValueKind.True;
+                var isComposing = root.TryGetProperty("compose", out var compose) && compose.ValueKind == System.Text.Json.JsonValueKind.True;
+                if (isOpen != IsMailOpen || isComposing != IsComposing)
+                {
+                    IsMailOpen = isOpen;
+                    IsComposing = isComposing;
+                    PageStateChanged?.Invoke(this, EventArgs.Empty);
+                }
+            }
+        }
+        catch (ArgumentException)
+        {
+            // No era texto
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            // No era uno de nuestros mensajes
+        }
+        catch (InvalidOperationException)
+        {
+            // Algún campo no era texto
+        }
     }
 
     private async void OnFaviconChanged(object? sender, object e)

@@ -48,12 +48,19 @@ public static class ThemeService
     public static void Apply(AppSettings settings)
     {
         var app = Application.Current;
-        app.ThemeMode = settings.ThemeMode switch
+        var mode = settings.ThemeMode switch
         {
             ThemePreference.Light => ThemeMode.Light,
             ThemePreference.Dark => ThemeMode.Dark,
             _ => ThemeMode.System,
         };
+
+        // Volver a asignarlo, aunque sea el mismo, recarga los estilos Fluent de toda la app
+        // (y, entre otras cosas, devuelve arriba el scroll de Configuración)
+        if (!app.ThemeMode.Equals(mode))
+        {
+            app.ThemeMode = mode;
+        }
 
         foreach (var key in AccentFillKeys.Concat(AccentTextKeys).Append(TextOnAccentKey))
         {

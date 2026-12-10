@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using Microsoft.Web.WebView2.Core;
@@ -22,16 +23,21 @@ public partial class MainWindow : Window
     private static readonly Duration SidebarAnimationDuration = TimeSpan.FromMilliseconds(220);
     private static readonly TimeSpan MaintenanceInterval = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan SuspendAfter = TimeSpan.FromMinutes(15);
+    private static readonly TimeSpan UpdateCheckInterval = TimeSpan.FromHours(12);
+    // Al arrancar se espera un poco para no competir con la carga de las cuentas
+    private static readonly TimeSpan FirstUpdateCheckDelay = TimeSpan.FromSeconds(20);
 
     private readonly AccountStore _store = new();
     private readonly SettingsStore _settingsStore = new();
     private readonly AppSettings _settings;
     private readonly ObservableCollection<AccountItem> _items = [];
     private readonly Dictionary<string, MailSession> _sessions = [];
+    private readonly Dictionary<string, AiComposePanel> _aiPanels = [];
     private readonly NotificationService _notifications = new();
     private readonly TrayService _tray = new();
     private readonly GlobalHotkey _hotkey;
     private readonly DispatcherTimer _maintenanceTimer = new() { Interval = MaintenanceInterval };
+    private readonly DispatcherTimer _updateTimer = new() { Interval = UpdateCheckInterval };
 
     // El zoom con Ctrl + rueda dispara muchos eventos seguidos: se guarda una vez al terminar
     private readonly DispatcherTimer _saveAccountsTimer = new() { Interval = TimeSpan.FromSeconds(1) };
@@ -41,7 +47,10 @@ public partial class MainWindow : Window
     private AccountItem? _selectionBeforeSettings;
     private bool _isSettingsOpen;
     private bool _hotkeyAvailable = true;
+    private Version? _updateShownInSettings;
     private bool _allowClose;
+    private AccountsLayout? _appliedLayout;
+    private readonly ItemsPanelTemplate _sidebarItemsPanel;
     private WindowState _stateBeforeMinimize = WindowState.Normal;
 
     public MainWindow()
@@ -49,10 +58,13 @@ public partial class MainWindow : Window
         InitializeComponent();
         Icon = IconFactory.WindowIcon;
         AccountList.ItemsSource = _items;
+        _sidebarItemsPanel = AccountList.ItemsPanel;
         _settings = _settingsStore.Load();
+        // ApplySettings guarda los ajustes, así que los perfiles de ejemplo quedan creados una sola vez
+        AiProfiles.EnsureExamples(_settings);
         _hotkey = new GlobalHotkey(this);
         _hotkey.Pressed += ToggleVisibility;
-        ApplySidebarMode(_settings.SidebarCollapsed, animate: false);
+        // ApplySettings también coloca la lista de cuentas (barra lateral o pestañas)
         ApplySettings();
         if (_settings.WindowPlacement?.Maximized == true)
         {
@@ -81,6 +93,8 @@ public partial class MainWindow : Window
         Loc.Changed += OnLanguageChanged;
         SystemEvents.UserPreferenceChanged += OnSystemPreferenceChanged;
         _maintenanceTimer.Tick += async (_, _) => await RunMaintenanceAsync();
+        _updateTimer.Tick += async (_, _) => await CheckForUpdatesAsync();
+        UpdateService.Changed += OnUpdateAvailabilityChanged;
         _saveAccountsTimer.Tick += (_, _) =>
         {
             _saveAccountsTimer.Stop();
@@ -185,7 +199,107 @@ public partial class MainWindow : Window
         }
 
         _maintenanceTimer.Start();
+        _updateTimer.Start();
+        _ = CheckForUpdatesSoonAsync();
         await Task.WhenAll(sessions.Select(s => s.InitializeAsync()));
+    }
+
+    private async Task CheckForUpdatesSoonAsync()
+    {
+        await Task.Delay(FirstUpdateCheckDelay);
+        await CheckForUpdatesAsync();
+    }
+
+    // Solo la comprobación automática avisa con notificación, y una sola vez por versión
+    private async Task CheckForUpdatesAsync()
+    {
+        if (!_settings.CheckForUpdates || await UpdateService.CheckAsync() != true
+            || UpdateService.Available is not { } update)
+        {
+            return;
+        }
+
+        var version = update.Version.ToString();
+        if (_settings.UpdateNotifiedVersion == version)
+        {
+            return;
+        }
+
+        _notifications.ShowUpdate(update);
+        _settings.UpdateNotifiedVersion = version;
+        _settingsStore.Save(_settings);
+    }
+
+    private void OnUpdateAvailabilityChanged()
+    {
+        var count = UpdateService.Available is null ? 0 : 1;
+        AlertsBadge.Visibility = count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        AlertsCount.Text = count.ToString();
+    }
+
+    // El menú se crea al abrirlo para que refleje las alertas y el idioma del momento.
+    // Es un popup, así que se pinta por encima de las vistas web
+    private void OnAlertsClick(object sender, RoutedEventArgs e)
+    {
+        var menu = new ContextMenu
+        {
+            PlacementTarget = AlertsButton,
+            Placement = IsTabsLayout
+                ? System.Windows.Controls.Primitives.PlacementMode.Bottom
+                : System.Windows.Controls.Primitives.PlacementMode.Right,
+        };
+
+        if (UpdateService.Available is { } update)
+        {
+            var icon = new TextBlock { Text = "\uE896", FontFamily = (FontFamily)FindResource("IconFont") };
+            icon.SetResourceReference(TextBlock.ForegroundProperty, "AccentTextFillColorPrimaryBrush");
+            var download = new MenuItem
+            {
+                Header = AlertHeader(Loc.Format("Alerts.UpdateTitle", update.Version), Loc.Get("Alerts.UpdateBody")),
+                Icon = icon,
+            };
+            download.Click += (_, _) => OpenUrl(update.ReleaseUrl);
+            menu.Items.Add(download);
+
+            var details = new MenuItem { Header = Loc.Get("Alerts.UpdateDetails") };
+            details.Click += (_, _) =>
+            {
+                if (!_isSettingsOpen)
+                {
+                    OpenSettings();
+                }
+
+                _settingsView?.ShowAboutPage();
+            };
+            menu.Items.Add(details);
+        }
+        else
+        {
+            menu.Items.Add(new MenuItem { Header = Loc.Get("Alerts.None"), IsEnabled = false });
+        }
+
+        menu.IsOpen = true;
+    }
+
+    private static StackPanel AlertHeader(string title, string body) => new()
+    {
+        Children =
+        {
+            new TextBlock { Text = title, FontWeight = FontWeights.SemiBold },
+            new TextBlock { Text = body, FontSize = 12, Opacity = 0.75, Margin = new Thickness(0, 2, 0, 0) },
+        },
+    };
+
+    private static void OpenUrl(string url)
+    {
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Open url", ex);
+        }
     }
 
     private MailSession AddSession(Account account)
@@ -203,6 +317,7 @@ public partial class MainWindow : Window
         item.PropertyChanged += OnAccountItemPropertyChanged;
         session.ZoomChanged += (_, zoom) => item.ZoomFactor = zoom;
         session.SleepStateChanged += (_, _) => item.IsAsleep = session.IsAsleep;
+        session.PageStateChanged += (_, _) => UpdateAiStrip();
         _items.Add(item);
         return session;
     }
@@ -231,6 +346,7 @@ public partial class MainWindow : Window
 
         if (selected is not null)
         {
+            AccountList.ScrollIntoView(selected);
             _sessions[selected.Account.Id].View.Focus();
         }
 
@@ -485,6 +601,11 @@ public partial class MainWindow : Window
         session.MarkProfileForDeletion();
         AccountIcons.Delete(item.Account.Id);
         ViewHost.Children.Remove(session.View);
+        if (_aiPanels.Remove(item.Account.Id, out var aiPanel))
+        {
+            aiPanel.Detach();
+        }
+
         session.Dispose();
         _sessions.Remove(item.Account.Id);
         item.PropertyChanged -= OnAccountItemPropertyChanged;
@@ -525,10 +646,19 @@ public partial class MainWindow : Window
             _settingsView.SettingsChanged += (_, _) => ApplySettings();
             _settingsView.ResetZoomRequested += ResetZoom;
             _settingsView.ClearCacheRequested += ClearCacheAsync;
+            _settingsView.OpenClaudeWebRequested += () =>
+                _environment is null ? Task.CompletedTask : ClaudeWebWindow.ShowAsync(_environment);
             SettingsHost.Content = _settingsView;
         }
 
         _settingsView.SetHotkeyAvailable(_hotkeyAvailable);
+        // Con una versión nueva, la primera vez que se abre Configuración se va directo a Acerca de
+        if (UpdateService.Available is { } update && update.Version != _updateShownInSettings)
+        {
+            _updateShownInSettings = update.Version;
+            _settingsView.ShowAboutPage();
+        }
+
         _selectionBeforeSettings = AccountList.SelectedItem as AccountItem;
         _isSettingsOpen = true;
         SettingsHost.Visibility = Visibility.Visible;
@@ -552,6 +682,11 @@ public partial class MainWindow : Window
     private void ApplySettings()
     {
         ThemeService.Apply(_settings);
+        if (_appliedLayout != _settings.AccountsLayout)
+        {
+            ApplyAccountsLayout();
+        }
+
         LinkRouter.Target = _settings.ExternalLinks;
 
         _hotkeyAvailable = _hotkey.SetEnabled(_settings.GlobalHotkeyEnabled);
@@ -578,6 +713,8 @@ public partial class MainWindow : Window
         {
             item.RefreshLocalizedText();
         }
+
+        UpdateAiStrip();
     }
 
     private void OnSystemPreferenceChanged(object sender, UserPreferenceChangedEventArgs e)
@@ -640,8 +777,56 @@ public partial class MainWindow : Window
         _settingsStore.Save(_settings);
     }
 
+    private bool IsTabsLayout => _appliedLayout == AccountsLayout.Tabs;
+
+    // Misma DockPanel y misma ListBox en los dos modos: solo cambian su sitio en la rejilla, el acoplado
+    // de los botones y el panel/plantillas de la lista, así la selección y los eventos se conservan
+    private void ApplyAccountsLayout()
+    {
+        _appliedLayout = _settings.AccountsLayout;
+        var tabs = IsTabsLayout;
+
+        Grid.SetRowSpan(Sidebar, tabs ? 1 : 2);
+        Grid.SetColumnSpan(Sidebar, tabs ? 2 : 1);
+        Grid.SetRow(ContentArea, tabs ? 1 : 0);
+        Grid.SetRowSpan(ContentArea, tabs ? 1 : 2);
+        Grid.SetColumn(ContentArea, tabs ? 0 : 1);
+        Grid.SetColumnSpan(ContentArea, tabs ? 2 : 1);
+        // El margen derecho lo ponen la franja de IA y su panel, que van a la derecha del correo
+        var top = tabs ? 0 : 8;
+        ContentFrame.Margin = new Thickness(tabs ? 8 : 0, top, 0, 8);
+        AiStrip.Margin = new Thickness(6, top, 8, 8);
+        AiPanelHost.Margin = new Thickness(0, top, 8, 8);
+        AiResizeThumb.Margin = new Thickness(0, top, 0, 8);
+
+        DockPanel.SetDock(SidebarHeader, tabs ? Dock.Left : Dock.Top);
+        DockPanel.SetDock(SettingsButton, tabs ? Dock.Right : Dock.Bottom);
+        DockPanel.SetDock(AddAccountButton, tabs ? Dock.Right : Dock.Bottom);
+        DockPanel.SetDock(AlertsButton, tabs ? Dock.Right : Dock.Bottom);
+
+        AccountList.ItemsPanel = tabs
+            ? (ItemsPanelTemplate)FindResource("TabsItemsPanel")
+            : _sidebarItemsPanel;
+        AccountList.ItemContainerStyle = tabs ? (Style)FindResource("TabItemStyle") : null;
+        // Sin barra visible: en una franja tan baja taparía las pestañas; se desplaza con la rueda
+        ScrollViewer.SetHorizontalScrollBarVisibility(AccountList, tabs ? ScrollBarVisibility.Hidden : ScrollBarVisibility.Disabled);
+        ScrollViewer.SetVerticalScrollBarVisibility(AccountList, tabs ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Auto);
+
+        AllAsleepBody.SetResourceReference(TextBlock.TextProperty, tabs ? "L.AllAsleep.BodyTabs" : "L.AllAsleep.Body");
+        ApplySidebarMode(_settings.SidebarCollapsed, animate: false);
+    }
+
     private void ApplySidebarMode(bool collapsed, bool animate)
     {
+        if (IsTabsLayout)
+        {
+            ToggleSidebarButton.SetResourceReference(ToolTipProperty, collapsed ? "L.Tabs.Expand" : "L.Tabs.Compact");
+            Sidebar.BeginAnimation(WidthProperty, null);
+            Sidebar.Width = double.NaN;
+            SetTabsContentCompact(collapsed);
+            return;
+        }
+
         ToggleSidebarButton.SetResourceReference(ToolTipProperty, collapsed ? "L.Sidebar.Expand" : "L.Sidebar.Collapse");
         var targetWidth = collapsed ? CompactSidebarWidth : ExpandedSidebarWidth;
 
@@ -667,7 +852,7 @@ public partial class MainWindow : Window
             animation.Completed += (_, _) =>
             {
                 // Si se volvió a pulsar durante la animación, ya no toca expandir
-                if (!_settings.SidebarCollapsed)
+                if (!_settings.SidebarCollapsed && !IsTabsLayout)
                 {
                     SetSidebarContentCompact(false);
                 }
@@ -684,9 +869,82 @@ public partial class MainWindow : Window
 
         SidebarTitle.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
         SidebarHeader.HorizontalAlignment = compact ? HorizontalAlignment.Center : HorizontalAlignment.Stretch;
+        SidebarHeader.Margin = new Thickness(0, 0, 0, 8);
 
         SetSidebarButtonCompact(AddAccountButton, AddAccountLabel, compact);
         SetSidebarButtonCompact(SettingsButton, SettingsLabel, compact);
+        SetSidebarButtonCompact(AlertsButton, AlertsLabel, compact);
+        AlertsButton.Margin = new Thickness(0, 8, 0, 0);
+        AddAccountButton.Margin = new Thickness(0, 2, 0, 0);
+        SettingsButton.Margin = new Thickness(0, 2, 0, 0);
+    }
+
+    // En pestañas los botones de añadir y configuración son siempre iconos sueltos, como en un navegador
+    private void SetTabsContentCompact(bool compact)
+    {
+        Sidebar.Margin = new Thickness(8, 6, 8, 6);
+        AccountList.ItemTemplate = (DataTemplate)FindResource(compact ? "TabCompactAccountTemplate" : "TabAccountTemplate");
+
+        SidebarTitle.Visibility = Visibility.Collapsed;
+        SidebarHeader.HorizontalAlignment = HorizontalAlignment.Left;
+        SidebarHeader.Margin = new Thickness(0, 0, 6, 0);
+
+        SetSidebarButtonCompact(AddAccountButton, AddAccountLabel, compact: true);
+        SetSidebarButtonCompact(SettingsButton, SettingsLabel, compact: true);
+        SetSidebarButtonCompact(AlertsButton, AlertsLabel, compact: true);
+        AlertsButton.Margin = new Thickness(6, 0, 0, 0);
+        AddAccountButton.Margin = new Thickness(2, 0, 0, 0);
+        SettingsButton.Margin = new Thickness(2, 0, 0, 0);
+    }
+
+    private void OnAccountMenuOpened(object sender, RoutedEventArgs e)
+    {
+        foreach (var menuItem in ((ContextMenu)sender).Items.OfType<MenuItem>())
+        {
+            var key = (menuItem.Tag as string, IsTabsLayout) switch
+            {
+                ("MoveUp", true) => "L.Account.MoveLeft",
+                ("MoveUp", false) => "L.Account.MoveUp",
+                ("MoveDown", true) => "L.Account.MoveRight",
+                ("MoveDown", false) => "L.Account.MoveDown",
+                _ => null,
+            };
+            if (key is not null)
+            {
+                menuItem.SetResourceReference(HeaderedItemsControl.HeaderProperty, key);
+            }
+        }
+    }
+
+    // Con la lista en horizontal la rueda no desplaza nada por sí sola: se traduce a desplazamiento lateral
+    private void OnAccountListMouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (!IsTabsLayout || FindDescendant<ScrollViewer>(AccountList) is not { } scroller)
+        {
+            return;
+        }
+
+        scroller.ScrollToHorizontalOffset(scroller.HorizontalOffset - e.Delta / 2.0);
+        e.Handled = true;
+    }
+
+    private static T? FindDescendant<T>(DependencyObject parent) where T : DependencyObject
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, i);
+            if (child is T match)
+            {
+                return match;
+            }
+
+            if (FindDescendant<T>(child) is { } nested)
+            {
+                return nested;
+            }
+        }
+
+        return null;
     }
 
     // En modo compacto es un icono suelto: botón cuadrado del mismo tamaño que el de plegar
@@ -736,6 +994,295 @@ public partial class MainWindow : Window
         AllAsleepState.Visibility = _items.Count > 0 && !_isSettingsOpen && AccountList.SelectedItem is null
             ? Visibility.Visible
             : Visibility.Collapsed;
+        UpdateAiPanel();
+    }
+
+    private MailSession? SelectedSession =>
+        !_isSettingsOpen && AccountList.SelectedItem is AccountItem item && _sessions.TryGetValue(item.Account.Id, out var session)
+            ? session
+            : null;
+
+    // "Nuevo correo con IA" abre o cierra el panel de esa cuenta; cada cuenta tiene el suyo con su conversación
+    private void OnAiComposeClick(object sender, RoutedEventArgs e)
+    {
+        if (SelectedSession is not { } session)
+        {
+            return;
+        }
+
+        var panel = GetAiPanel(session);
+
+        // Si estaba en "Explicar" o contestando, pasa a un correo nuevo en vez de cerrarse
+        panel.IsOpen = !(panel.IsOpen && panel.IsComposeTabSelected && !panel.IsReplying);
+        panel.StartNew();
+        UpdateAiPanel();
+        if (panel.IsOpen)
+        {
+            panel.FocusInput();
+        }
+    }
+
+    // "Contestar con IA": redactar teniendo en cuenta el correo abierto, y al insertar se pulsa "Responder"
+    private async void OnAiReplyClick(object sender, RoutedEventArgs e)
+    {
+        if (SelectedSession is not { } session)
+        {
+            return;
+        }
+
+        var mail = await session.ReadOpenMailAsync();
+        if (mail is null)
+        {
+            UpdateAiStrip();
+            return;
+        }
+
+        var panel = GetAiPanel(session);
+        panel.IsOpen = true;
+        UpdateAiPanel();
+        panel.StartReply(mail);
+    }
+
+    private async void OnSignatureClick(object sender, RoutedEventArgs e)
+    {
+        if (SelectedSession is not { } session || _settings.Signatures.Count == 0)
+        {
+            return;
+        }
+
+        if (_settings.Signatures.Count == 1)
+        {
+            await InsertSignatureAsync(session, _settings.Signatures[0]);
+            return;
+        }
+
+        // Con varias firmas se elige en un menú junto al botón
+        var menu = new ContextMenu { PlacementTarget = SignatureButton, Placement = System.Windows.Controls.Primitives.PlacementMode.Left };
+        foreach (var signature in _settings.Signatures)
+        {
+            var item = new MenuItem { Header = signature.Name, ToolTip = signature.Text };
+            item.Click += async (_, _) => await InsertSignatureAsync(session, signature);
+            menu.Items.Add(item);
+        }
+
+        menu.IsOpen = true;
+    }
+
+    private async Task InsertSignatureAsync(MailSession session, MailSignature signature)
+    {
+        if (!await session.InsertSignatureAsync(signature.Text))
+        {
+            MessageBox.Show(this, Loc.Get("Ai.SignatureFailed"), "SomeMail", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        session.View.Focus();
+    }
+
+    private async void OnAiExplainClick(object sender, RoutedEventArgs e)
+    {
+        if (SelectedSession is not { } session)
+        {
+            return;
+        }
+
+        var mail = await session.ReadOpenMailAsync();
+        if (mail is null)
+        {
+            UpdateAiStrip();
+            return;
+        }
+
+        var panel = GetAiPanel(session);
+
+        // Pulsarlo otra vez con la explicación de ese mismo correo a la vista cierra el panel
+        if (panel.IsOpen && !panel.IsComposeTabSelected && panel.ExplainedMail == mail)
+        {
+            panel.IsOpen = false;
+            UpdateAiPanel();
+            return;
+        }
+
+        panel.IsOpen = true;
+        UpdateAiPanel();
+        await panel.ExplainAsync(mail);
+    }
+
+    private AiComposePanel GetAiPanel(MailSession session)
+    {
+        if (!_aiPanels.TryGetValue(session.Account.Id, out var panel))
+        {
+            panel = new AiComposePanel(_settings, _environment!, () => _settingsStore.Save(_settings), session);
+            panel.CloseRequested += (_, _) =>
+            {
+                panel.IsOpen = false;
+                UpdateAiPanel();
+                panel.Session.View.Focus();
+            };
+            _aiPanels[session.Account.Id] = panel;
+        }
+
+        return panel;
+    }
+
+    private void UpdateAiStrip()
+    {
+        var session = SelectedSession;
+        AiStrip.Visibility = session is null ? Visibility.Collapsed : Visibility.Visible;
+        AiComposeButton.ToolTip = Loc.Get("Ai.Button");
+        AiExplainButton.IsEnabled = session?.IsMailOpen == true;
+        AiExplainButton.ToolTip = Loc.Get(AiExplainButton.IsEnabled ? "Ai.Explain" : "Ai.ExplainDisabled");
+        AiReplyButton.IsEnabled = AiExplainButton.IsEnabled;
+        AiReplyButton.ToolTip = Loc.Get(AiReplyButton.IsEnabled ? "Ai.Reply" : "Ai.ReplyDisabled");
+        var hasSignatures = _settings.Signatures.Count > 0;
+        SignatureButton.IsEnabled = hasSignatures && session?.IsComposing == true;
+        SignatureButton.ToolTip = Loc.Get(!hasSignatures ? "Ai.SignatureNone" : SignatureButton.IsEnabled ? "Ai.Signature" : "Ai.SignatureDisabled");
+    }
+
+    private AiComposePanel? _shownAiPanel;
+    private int _aiAnimation;
+    private static readonly TimeSpan AiAnimationDuration = TimeSpan.FromMilliseconds(220);
+
+    // Muestra el panel de la cuenta seleccionada si lo tenía abierto; en Configuración se oculta.
+    // Al abrirse o cerrarse crece o encoge con una animación; al cambiar de cuenta se cambia sin animar.
+    private void UpdateAiPanel()
+    {
+        UpdateAiStrip();
+        var selected = SelectedSession;
+        var panel = selected is not null && _aiPanels.TryGetValue(selected.Account.Id, out var p) && p.IsOpen ? p : null;
+        panel?.Refresh();
+
+        var wasShown = _shownAiPanel is not null;
+        var animate = IsLoaded && IsVisible && wasShown != (panel is not null);
+        _shownAiPanel = panel;
+
+        if (panel is not null)
+        {
+            if (AiPanelHost.Child != panel)
+            {
+                AiPanelHost.Child = panel;
+            }
+
+            ShowAiPanel(animate);
+        }
+        else if (wasShown)
+        {
+            HideAiPanel(animate);
+        }
+    }
+
+    private double AiPanelTargetWidth => Math.Max(300, _settings.AiPanelWidth);
+
+    private void ShowAiPanel(bool animate)
+    {
+        var version = ++_aiAnimation;
+        AiPanelHost.Visibility = Visibility.Visible;
+        AiResizeThumb.Visibility = Visibility.Visible;
+        var target = AiPanelTargetWidth;
+        if (!animate)
+        {
+            FinishAiPanelOpen(target);
+            return;
+        }
+
+        // Durante la animación el contenido tiene ya su ancho final y se va descubriendo, sin recolocarse
+        var from = AiPanelHost.ActualWidth > 0 && AiPanelHost.IsVisible ? AiPanelHost.ActualWidth : 0;
+        AiPanelColumn.MinWidth = 0;
+        AiPanelColumn.Width = GridLength.Auto;
+        if (AiPanelHost.Child is FrameworkElement child)
+        {
+            child.Width = target - AiPanelHost.Margin.Right - 2;
+            child.HorizontalAlignment = HorizontalAlignment.Left;
+        }
+
+        var animation = new System.Windows.Media.Animation.DoubleAnimation(from, target - AiPanelHost.Margin.Right, AiAnimationDuration)
+        {
+            EasingFunction = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut },
+        };
+        animation.Completed += (_, _) =>
+        {
+            if (version == _aiAnimation)
+            {
+                FinishAiPanelOpen(target);
+            }
+        };
+        AiPanelHost.BeginAnimation(WidthProperty, animation);
+    }
+
+    private void FinishAiPanelOpen(double width)
+    {
+        AiPanelHost.BeginAnimation(WidthProperty, null);
+        AiPanelHost.Width = double.NaN;
+        if (AiPanelHost.Child is FrameworkElement child)
+        {
+            child.Width = double.NaN;
+            child.HorizontalAlignment = HorizontalAlignment.Stretch;
+        }
+
+        AiPanelColumn.MinWidth = 300;
+        AiPanelColumn.Width = new GridLength(width);
+    }
+
+    private void HideAiPanel(bool animate)
+    {
+        var version = ++_aiAnimation;
+        AiResizeThumb.Visibility = Visibility.Collapsed;
+        if (!animate)
+        {
+            FinishAiPanelClose();
+            return;
+        }
+
+        var from = AiPanelHost.ActualWidth;
+        AiPanelColumn.MinWidth = 0;
+        AiPanelColumn.Width = GridLength.Auto;
+        if (AiPanelHost.Child is FrameworkElement child)
+        {
+            child.Width = Math.Max(0, from - 2);
+            child.HorizontalAlignment = HorizontalAlignment.Left;
+        }
+
+        var animation = new System.Windows.Media.Animation.DoubleAnimation(from, 0, AiAnimationDuration)
+        {
+            EasingFunction = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseIn },
+        };
+        animation.Completed += (_, _) =>
+        {
+            if (version == _aiAnimation)
+            {
+                FinishAiPanelClose();
+            }
+        };
+        AiPanelHost.BeginAnimation(WidthProperty, animation);
+    }
+
+    private void FinishAiPanelClose()
+    {
+        AiPanelHost.BeginAnimation(WidthProperty, null);
+        AiPanelHost.Width = double.NaN;
+        AiPanelHost.Visibility = Visibility.Collapsed;
+        if (AiPanelHost.Child is FrameworkElement child)
+        {
+            child.Width = double.NaN;
+            child.HorizontalAlignment = HorizontalAlignment.Stretch;
+        }
+
+        AiPanelHost.Child = null;
+        AiPanelColumn.MinWidth = 0;
+        AiPanelColumn.Width = new GridLength(0);
+    }
+
+    private void OnAiResizeDragDelta(object sender, System.Windows.Controls.Primitives.DragDeltaEventArgs e)
+    {
+        var max = Math.Max(300, ContentArea.ActualWidth - AiStrip.ActualWidth - AiStrip.Margin.Left - AiStrip.Margin.Right - 320);
+        var width = Math.Clamp(AiPanelColumn.ActualWidth - e.HorizontalChange, 300, max);
+        AiPanelColumn.Width = new GridLength(width);
+    }
+
+    private void OnAiResizeDragCompleted(object sender, System.Windows.Controls.Primitives.DragCompletedEventArgs e)
+    {
+        _settings.AiPanelWidth = Math.Round(AiPanelColumn.ActualWidth);
+        _settingsStore.Save(_settings);
     }
 
     private void ExitApplication()
@@ -748,6 +1295,8 @@ public partial class MainWindow : Window
         }
 
         _maintenanceTimer.Stop();
+        _updateTimer.Stop();
+        UpdateService.Changed -= OnUpdateAvailabilityChanged;
         SystemEvents.UserPreferenceChanged -= OnSystemPreferenceChanged;
         _settingsView?.Detach();
         _hotkey.Dispose();

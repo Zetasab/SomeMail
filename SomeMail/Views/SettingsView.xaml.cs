@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
+using System.Diagnostics;
 using System.Security;
 using System.Windows;
 using System.Windows.Controls;
@@ -17,6 +18,9 @@ public partial class SettingsView : UserControl
     private readonly ObservableCollection<AccountItem> _accounts;
     private bool _isLoading = true;
     private bool _isUpdatingStartup = true;
+    // null = aún no se ha comprobado en esta sesión; false = falló la última vez
+    private bool? _updateCheckOk;
+    private bool _isCheckingUpdates;
     private readonly List<Action> _relabelCombos = [];
 
     public SettingsView(AppSettings settings, ObservableCollection<AccountItem> accounts)
@@ -42,6 +46,9 @@ public partial class SettingsView : UserControl
                 settings.ThemeMode = value;
                 BuildThemeCards();
             });
+        BindCombo(AccountsLayoutBox,
+            [("Settings.LayoutSidebar", AccountsLayout.Sidebar), ("Settings.LayoutTabs", AccountsLayout.Tabs)],
+            settings.AccountsLayout, value => settings.AccountsLayout = value);
         BindCombo(CloseActionBox,
             [("Settings.CloseToTray", CloseAction.MinimizeToTray), ("Settings.CloseExit", CloseAction.Exit)],
             settings.CloseAction, value => settings.CloseAction = value);
@@ -55,9 +62,37 @@ public partial class SettingsView : UserControl
             [("Settings.ReloadNever", 0), ("Settings.ReloadEvery", 6), ("Settings.ReloadEvery", 12), ("Settings.ReloadEvery", 24)],
             settings.AutoReloadHours, value => settings.AutoReloadHours = value);
 
+        BindCombo(AiProviderBox,
+            [("Settings.AiNone", AiProvider.None), ("=Claude", AiProvider.Claude), ("=ChatGPT", AiProvider.OpenAI), ("=Gemini", AiProvider.Gemini), ("=Grok", AiProvider.Grok), ("=Groq", AiProvider.Groq)],
+            settings.AiProvider, value =>
+            {
+                settings.AiProvider = value;
+                RefreshAiDetails();
+            });
+        BindCombo(AiClaudeModeBox,
+            [("Settings.AiClaudeApi", ClaudeConnection.Api), ("Settings.AiClaudeWeb", ClaudeConnection.Web)],
+            settings.ClaudeConnection, value =>
+            {
+                settings.ClaudeConnection = value;
+                RefreshAiDetails();
+            });
+        RefreshAiDetails();
+        BuildProfileRows();
+        BuildSignatureRows();
+
         BindCheck(HotkeyBox, settings.GlobalHotkeyEnabled, value => settings.GlobalHotkeyEnabled = value);
         BindCheck(UnreadCountBox, settings.ShowUnreadCount, value => settings.ShowUnreadCount = value);
         BindCheck(SuspendBox, settings.SuspendBackgroundAccounts, value => settings.SuspendBackgroundAccounts = value);
+        BindCheck(UpdateCheckBox, settings.CheckForUpdates, value => settings.CheckForUpdates = value);
+        StartMenuShortcutRow.Visibility = StartMenuShortcut.IsSupported ? Visibility.Visible : Visibility.Collapsed;
+        BindCheck(StartMenuShortcutBox, settings.StartMenuShortcut, value =>
+        {
+            settings.StartMenuShortcut = value;
+            // Puede copiar el exe entero: en segundo plano
+            Task.Run(() => StartMenuShortcut.TrySync(value));
+        });
+        UpdateService.Changed += OnUpdateAvailabilityChanged;
+        RefreshUpdateStatus();
 
         StartWithWindowsBox.Checked += (_, _) => SetStartWithWindows(true);
         StartWithWindowsBox.Unchecked += (_, _) => SetStartWithWindows(false);
@@ -74,13 +109,18 @@ public partial class SettingsView : UserControl
 
     public event Action<AccountItem>? ResetZoomRequested;
 
+    public event Func<Task>? OpenClaudeWebRequested;
+
     public void SetHotkeyAvailable(bool available) =>
         HotkeyWarning.Visibility = available ? Visibility.Collapsed : Visibility.Visible;
+
+    public void ShowAboutPage() => NavAbout.IsChecked = true;
 
     public void Detach()
     {
         _accounts.CollectionChanged -= OnAccountsChanged;
         Loc.Changed -= OnLanguageChanged;
+        UpdateService.Changed -= OnUpdateAvailabilityChanged;
     }
 
     // Etiqueta: clave de Loc (con {0} = valor) o texto fijo si empieza por "="
@@ -117,7 +157,7 @@ public partial class SettingsView : UserControl
             }
 
             apply(value);
-            SettingsChanged?.Invoke(this, EventArgs.Empty);
+            RaiseSettingsChanged();
         };
     }
 
@@ -136,6 +176,10 @@ public partial class SettingsView : UserControl
         }
 
         BuildThemeCards();
+        RefreshAiDetails();
+        RefreshUpdateStatus();
+        BuildProfileRows();
+        BuildSignatureRows();
         if (CacheStatus.Visibility == Visibility.Visible)
         {
             CacheStatus.Text = Loc.Get(ClearCacheButton.IsEnabled ? "Settings.Cleared" : "Settings.Clearing");
@@ -158,7 +202,7 @@ public partial class SettingsView : UserControl
             }
 
             apply(value);
-            SettingsChanged?.Invoke(this, EventArgs.Empty);
+            RaiseSettingsChanged();
         }
     }
 
@@ -237,7 +281,7 @@ public partial class SettingsView : UserControl
                 }
 
                 _settings.AccentTheme = theme.Id;
-                SettingsChanged?.Invoke(this, EventArgs.Empty);
+                RaiseSettingsChanged();
             };
             ThemeCards.Children.Add(card);
         }
@@ -264,6 +308,394 @@ public partial class SettingsView : UserControl
         await ClearCacheRequested();
         CacheStatus.Text = Loc.Get("Settings.Cleared");
         ClearCacheButton.IsEnabled = true;
+    }
+
+    private void RefreshAiDetails()
+    {
+        var provider = _settings.AiProvider;
+        AiDetails.Visibility = provider == AiProvider.None ? Visibility.Collapsed : Visibility.Visible;
+        AiTestStatus.Visibility = Visibility.Collapsed;
+        if (provider == AiProvider.None)
+        {
+            return;
+        }
+
+        var isClaude = provider == AiProvider.Claude;
+        var usesWeb = isClaude && _settings.ClaudeConnection == ClaudeConnection.Web;
+        AiClaudeModeRow.Visibility = isClaude ? Visibility.Visible : Visibility.Collapsed;
+        AiWebDetails.Visibility = usesWeb ? Visibility.Visible : Visibility.Collapsed;
+        AiApiDetails.Visibility = usesWeb ? Visibility.Collapsed : Visibility.Visible;
+
+        AiKeyBox.Clear();
+        var hint = AiKeyStore.GetHint(provider);
+        AiKeyStatus.Text = hint is null ? Loc.Get("Settings.AiKeyMissing") : Loc.Format("Settings.AiKeySaved", hint);
+        AiRemoveKeyButton.IsEnabled = hint is not null;
+        AiKeyLink.NavigateUri = AiProviders.GetKeysPage(provider);
+        AiModelBox.Text = _settings.AiModels.GetValueOrDefault(provider, "");
+        AiModelHint.Text = Loc.Format("Settings.AiModelHint", AiProviders.GetDefaultModel(provider));
+    }
+
+    private bool TrySaveTypedKey()
+    {
+        if (AiKeyBox.Password.Length == 0)
+        {
+            return true;
+        }
+
+        try
+        {
+            AiKeyStore.Set(_settings.AiProvider, AiKeyBox.Password);
+            return true;
+        }
+        catch (Exception ex) when (ex is System.Security.Cryptography.CryptographicException or IOException or UnauthorizedAccessException)
+        {
+            Log.Error("Save AI key", ex);
+            AiKeyStatus.Text = Loc.Get("Settings.AiKeyError");
+            return false;
+        }
+    }
+
+    private void OnAiSaveKeyClick(object sender, RoutedEventArgs e)
+    {
+        if (AiKeyBox.Password.Length > 0 && TrySaveTypedKey())
+        {
+            RefreshAiDetails();
+        }
+    }
+
+    private void OnAiRemoveKeyClick(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            AiKeyStore.Set(_settings.AiProvider, null);
+        }
+        catch (Exception ex) when (ex is System.Security.Cryptography.CryptographicException or IOException or UnauthorizedAccessException)
+        {
+            Log.Error("Remove AI key", ex);
+        }
+
+        RefreshAiDetails();
+    }
+
+    private void OnAiModelLostFocus(object sender, RoutedEventArgs e)
+    {
+        var provider = _settings.AiProvider;
+        var model = AiModelBox.Text.Trim();
+        if (provider == AiProvider.None || _settings.AiModels.GetValueOrDefault(provider, "") == model)
+        {
+            return;
+        }
+
+        if (model.Length == 0)
+        {
+            _settings.AiModels.Remove(provider);
+        }
+        else
+        {
+            _settings.AiModels[provider] = model;
+        }
+
+        RaiseSettingsChanged();
+    }
+
+    private async void OnAiTestClick(object sender, RoutedEventArgs e)
+    {
+        var provider = _settings.AiProvider;
+        if (!TrySaveTypedKey())
+        {
+            return;
+        }
+
+        if (AiKeyBox.Password.Length > 0)
+        {
+            RefreshAiDetails();
+        }
+
+        OnAiModelLostFocus(sender, e);
+        var model = _settings.AiModels.GetValueOrDefault(provider, AiProviders.GetDefaultModel(provider));
+        AiTestButton.IsEnabled = false;
+        AiTestStatus.Visibility = Visibility.Visible;
+        AiTestStatus.Text = Loc.Get("Settings.AiTesting");
+        try
+        {
+            await AiService.GenerateAsync(provider, AiKeyStore.Get(provider) ?? "", model,
+                "This is a connection test. Reply with the single word OK.", "Test");
+            AiTestStatus.Text = Loc.Format("Settings.AiTestOk", model);
+        }
+        catch (AiException ex)
+        {
+            AiTestStatus.Text = ex.Message;
+        }
+        finally
+        {
+            AiTestButton.IsEnabled = true;
+        }
+    }
+
+    private void BuildProfileRows()
+    {
+        AiProfilesList.Children.Clear();
+        foreach (var profile in AiProfiles.All(_settings))
+        {
+            var isDefault = profile.Id == AiProfiles.DefaultId;
+            var row = new Grid { Margin = new Thickness(0, 6, 0, 0) };
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            var preview = isDefault ? Loc.Get("Profiles.DefaultHint") : profile.Instructions.ReplaceLineEndings(" ");
+            var text = new StackPanel();
+            text.Children.Add(new TextBlock { Text = profile.Name, FontWeight = FontWeights.SemiBold });
+            text.Children.Add(new TextBlock
+            {
+                Text = preview,
+                Style = (Style)FindResource("Hint"),
+                TextWrapping = TextWrapping.NoWrap,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+            });
+            row.Children.Add(text);
+
+            if (!isDefault)
+            {
+                var buttons = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 0, 0, 0) };
+                var edit = new Button { Content = Loc.Get("Profiles.Edit"), Padding = new Thickness(12, 4, 12, 4) };
+                edit.Click += (_, _) => EditProfile(profile);
+                var delete = new Button { Content = Loc.Get("Profiles.Delete"), Padding = new Thickness(12, 4, 12, 4), Margin = new Thickness(4, 0, 0, 0) };
+                delete.Click += (_, _) => DeleteProfile(profile);
+                buttons.Children.Add(edit);
+                buttons.Children.Add(delete);
+                Grid.SetColumn(buttons, 1);
+                row.Children.Add(buttons);
+            }
+
+            AiProfilesList.Children.Add(row);
+        }
+    }
+
+    private void OnAddProfileClick(object sender, RoutedEventArgs e)
+    {
+        if (AiProfileDialog.Show(Window.GetWindow(this), null) is { } profile)
+        {
+            (_settings.AiProfiles ??= []).Add(profile);
+            OnProfilesChanged();
+        }
+    }
+
+    private void EditProfile(AiProfile profile)
+    {
+        if (AiProfileDialog.Show(Window.GetWindow(this), profile) is not null)
+        {
+            OnProfilesChanged();
+        }
+    }
+
+    private void DeleteProfile(AiProfile profile)
+    {
+        var owner = Window.GetWindow(this);
+        if (owner is null || !ConfirmDialog.Ask(owner, Loc.Format("Profiles.DeleteTitle", profile.Name),
+                Loc.Get("Profiles.DeleteBody"), Loc.Get("Profiles.Delete")))
+        {
+            return;
+        }
+
+        _settings.AiProfiles?.Remove(profile);
+        OnProfilesChanged();
+    }
+
+    private void BuildSignatureRows()
+    {
+        SignaturesList.Children.Clear();
+        if (_settings.Signatures.Count == 0)
+        {
+            SignaturesList.Children.Add(new TextBlock { Text = Loc.Get("Signatures.None"), Style = (Style)FindResource("Hint") });
+            return;
+        }
+
+        foreach (var signature in _settings.Signatures)
+        {
+            var row = new Grid { Margin = new Thickness(0, 6, 0, 0) };
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            var text = new StackPanel();
+            text.Children.Add(new TextBlock { Text = signature.Name, FontWeight = FontWeights.SemiBold });
+            text.Children.Add(new TextBlock
+            {
+                Text = signature.Text.ReplaceLineEndings(" · "),
+                Style = (Style)FindResource("Hint"),
+                TextWrapping = TextWrapping.NoWrap,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+            });
+            row.Children.Add(text);
+
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 0, 0, 0) };
+            var edit = new Button { Content = Loc.Get("Profiles.Edit"), Padding = new Thickness(12, 4, 12, 4) };
+            edit.Click += (_, _) => EditSignature(signature);
+            var delete = new Button { Content = Loc.Get("Profiles.Delete"), Padding = new Thickness(12, 4, 12, 4), Margin = new Thickness(4, 0, 0, 0) };
+            delete.Click += (_, _) => DeleteSignature(signature);
+            buttons.Children.Add(edit);
+            buttons.Children.Add(delete);
+            Grid.SetColumn(buttons, 1);
+            row.Children.Add(buttons);
+            SignaturesList.Children.Add(row);
+        }
+    }
+
+    private void OnAddSignatureClick(object sender, RoutedEventArgs e)
+    {
+        if (SignatureDialog.Show(Window.GetWindow(this), null) is { } signature)
+        {
+            _settings.Signatures.Add(signature);
+            OnSignaturesChanged();
+        }
+    }
+
+    private void EditSignature(MailSignature signature)
+    {
+        if (SignatureDialog.Show(Window.GetWindow(this), signature) is not null)
+        {
+            OnSignaturesChanged();
+        }
+    }
+
+    private void DeleteSignature(MailSignature signature)
+    {
+        var owner = Window.GetWindow(this);
+        if (owner is null || !ConfirmDialog.Ask(owner, Loc.Format("Signatures.DeleteTitle", signature.Name),
+                Loc.Get("Signatures.DeleteBody"), Loc.Get("Profiles.Delete")))
+        {
+            return;
+        }
+
+        _settings.Signatures.Remove(signature);
+        OnSignaturesChanged();
+    }
+
+    private void OnSignaturesChanged()
+    {
+        BuildSignatureRows();
+        RaiseSettingsChanged();
+    }
+
+    private void OnProfilesChanged()
+    {
+        BuildProfileRows();
+        RaiseSettingsChanged();
+    }
+
+    private async void OnOpenClaudeWebClick(object sender, RoutedEventArgs e)
+    {
+        if (OpenClaudeWebRequested is not null)
+        {
+            await OpenClaudeWebRequested();
+        }
+    }
+
+    // El botón marcado de inicio dispara Checked mientras se carga el XAML, antes de que existan las páginas
+    private void OnNavChecked(object sender, RoutedEventArgs e)
+    {
+        if (sender is not RadioButton { Tag: string pageName } || PageGeneral is null)
+        {
+            return;
+        }
+
+        foreach (var page in new[] { PageGeneral, PageAppearance, PageNotifications, PageAi, PagePerformance, PageAbout })
+        {
+            page.Visibility = page.Name == pageName ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        Scroller.ScrollToTop();
+    }
+
+    private void OnUpdateAvailabilityChanged() => RefreshUpdateStatus();
+
+    private void RefreshUpdateStatus()
+    {
+        VersionText.Text = Loc.Format("Settings.Version", UpdateService.Current);
+        var update = UpdateService.Available;
+        UpdateDownloadButton.Visibility = update is null ? Visibility.Collapsed : Visibility.Visible;
+        UpdateCheckButton.IsEnabled = !_isCheckingUpdates;
+        // Verde = al día, acento = hay versión nueva, gris = sin comprobar o error
+        UpdateStatusDot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty,
+            update is not null ? "AccentFillColorDefaultBrush"
+            : _updateCheckOk == true && !_isCheckingUpdates ? "SystemFillColorSuccessBrush"
+            : "TextFillColorTertiaryBrush");
+        UpdateStatus.Text = _isCheckingUpdates ? Loc.Get("Settings.UpdateChecking")
+            : update is not null ? Loc.Format("Settings.UpdateAvailable", update.Version)
+            : _updateCheckOk switch
+            {
+                true => Loc.Get("Settings.UpdateLatest"),
+                false => Loc.Get("Settings.UpdateFailed"),
+                null => Loc.Get("Settings.UpdateIdle"),
+            };
+    }
+
+    private async void OnUpdateCheckClick(object sender, RoutedEventArgs e)
+    {
+        _isCheckingUpdates = true;
+        RefreshUpdateStatus();
+        var result = await UpdateService.CheckAsync();
+        _updateCheckOk = result is not null;
+        _isCheckingUpdates = false;
+        RefreshUpdateStatus();
+    }
+
+    private void OnWebLinkClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: string url })
+        {
+            Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+        }
+    }
+
+    private const string FeedbackEmail = "cesarsobrinoarribas@gmail.com";
+
+    private void OnReportProblemClick(object sender, RoutedEventArgs e) =>
+        OpenFeedbackMail(Loc.Format("Feedback.ProblemSubject", UpdateService.Current), Loc.Get("Feedback.ProblemBody"), withSystemInfo: true);
+
+    private void OnSuggestImprovementClick(object sender, RoutedEventArgs e) =>
+        OpenFeedbackMail(Loc.Format("Feedback.IdeaSubject", UpdateService.Current), Loc.Get("Feedback.IdeaBody"), withSystemInfo: false);
+
+    // Solo se rellena el borrador: lo envía el usuario desde su programa de correo
+    private void OpenFeedbackMail(string subject, string body, bool withSystemInfo)
+    {
+        if (withSystemInfo)
+        {
+            body += $"\n---\nSomeMail {UpdateService.Current} · {Environment.OSVersion.VersionString} · {(PackageInfo.IsPackaged ? "MSIX" : "exe")}";
+        }
+
+        var uri = $"mailto:{FeedbackEmail}?subject={Uri.EscapeDataString(subject)}&body={Uri.EscapeDataString(body)}";
+        try
+        {
+            Process.Start(new ProcessStartInfo(uri) { UseShellExecute = true });
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            Log.Error("Open feedback mail", ex);
+            MessageBox.Show(Loc.Format("Feedback.NoMailApp", FeedbackEmail), "SomeMail",
+                MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+    }
+
+    private void OnUpdateDownloadClick(object sender, RoutedEventArgs e)
+    {
+        if (UpdateService.Available is { } update)
+        {
+            Process.Start(new ProcessStartInfo(update.ReleaseUrl) { UseShellExecute = true });
+        }
+    }
+
+    private void OnAiKeyLinkNavigate(object sender, System.Windows.Navigation.RequestNavigateEventArgs e)
+    {
+        Process.Start(new ProcessStartInfo(e.Uri.AbsoluteUri) { UseShellExecute = true });
+        e.Handled = true;
+    }
+
+    // Aplicar un ajuste puede redibujar el panel (tema, idioma): se conserva la posición del scroll
+    private void RaiseSettingsChanged()
+    {
+        var offset = Scroller.VerticalOffset;
+        SettingsChanged?.Invoke(this, EventArgs.Empty);
+        Dispatcher.BeginInvoke(() => Scroller.ScrollToVerticalOffset(offset), System.Windows.Threading.DispatcherPriority.Loaded);
     }
 
     private void OnAccountsChanged(object? sender, NotifyCollectionChangedEventArgs e) => UpdateNoAccountsText();

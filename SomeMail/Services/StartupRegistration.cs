@@ -16,7 +16,7 @@ public static class StartupRegistration
     private const string ValueName = "SomeMail";
 
     // Publicada en un solo archivo no hay SomeMail.dll al lado; en bin\ sí, y ahí el exe no funciona copiado solo
-    private static bool IsSingleFileExe => !File.Exists(Path.Combine(AppContext.BaseDirectory, "SomeMail.dll"));
+    public static bool IsSingleFileExe => !File.Exists(Path.Combine(AppContext.BaseDirectory, "SomeMail.dll"));
 
     public static async Task<bool> IsEnabledAsync()
     {
@@ -58,7 +58,7 @@ public static class StartupRegistration
                 key.DeleteValue(ValueName, throwOnMissingValue: false);
             }
 
-            await Task.Run(RemoveInstalledCopy);
+            await Task.Run(RemoveInstalledCopyIfUnused);
         }
 
         return enabled;
@@ -86,6 +86,23 @@ public static class StartupRegistration
     {
         using var key = Registry.CurrentUser.OpenSubKey(RunKeyPath, writable: true);
         key?.DeleteValue(ValueName, throwOnMissingValue: false);
+    }
+
+    // También la usa el acceso directo del menú Inicio
+    public static string EnsureInstalledCopy() => PrepareStartupExe();
+
+    // La copia se borra solo cuando ya no la usan ni el arranque con Windows ni el acceso del menú Inicio
+    public static void RemoveInstalledCopyIfUnused()
+    {
+        using (var key = Registry.CurrentUser.OpenSubKey(RunKeyPath))
+        {
+            if (key?.GetValue(ValueName) is string || File.Exists(StartMenuShortcut.ShortcutPath))
+            {
+                return;
+            }
+        }
+
+        RemoveInstalledCopy();
     }
 
     // El exe suelto se copia a una ruta fija: así moverlo o borrarlo de Descargas no rompe el arranque
